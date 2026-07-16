@@ -1,0 +1,15 @@
+# Normalize source and documentation in every clone.
+* text=auto eol=lf
+
+# Binary assets and private source-document formats.
+*.ttf binary
+*.otf binary
+*.png binary
+*.jpg binary
+*.jpeg binary
+*.gif binary
+*.webp binary
+*.pdf binary
+*.psd binary
+*.idml binary
+*.indd binary

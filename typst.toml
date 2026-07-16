@@ -1,0 +1,12 @@
+# Typst package manifest.
+
+[package]
+name = "litm-cauldron"
+version = "0.1.0"
+entrypoint = "lib.typ"
+authors = ["Vicente Cartas Espinel"]
+license = "MIT"
+description = "A Typst toolkit matching the Legend in the Mist 'Cauldron of Mist' community-content style."
+keywords = ["ttrpg", "legend-in-the-mist", "mist-engine", "template", "layout"]
+categories = ["fun"]
+repository = "https://github.com/VicenteCartas/litm-cauldron-typst"

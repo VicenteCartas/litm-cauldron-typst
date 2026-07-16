@@ -1,0 +1,6 @@
+# Tested extraction toolchain (Python 3.12).
+PyMuPDF==1.28.0
+Pillow==12.2.0
+numpy==2.4.4
+scipy==1.17.1
+psd-tools==1.17.4
