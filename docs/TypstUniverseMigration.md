@@ -29,8 +29,9 @@ separate implementation.
   their bytes through the `@preview/based:0.2.0` encoder.
 - Published package versions are effectively immutable. Fixes require a new
   semantic version.
-- The original source had 42 hard-coded `/assets/...` literals. Four migrated
-  in Step 3; the remaining 38 component migrations are tracked in Step 8.
+- The original source had 42 hard-coded `/assets/...` literals. Step 8 reduces
+  the package source to zero; media now comes from the selected provider or an
+  intentional procedural/user-art fallback.
 - Portable SVGs must be original substitutes. Tracing or simplifying official
   artwork may still create a derivative work and does not establish permission
   to redistribute it.
@@ -75,8 +76,8 @@ calls.
 - [x] Add the complete shared asset schema in `src/assets.typ`.
 - [x] Export `portable-assets` through `lib.typ`.
 - [x] Thread scoped provider state through `litm-book` and migrate the first
-  footer, H3-rule, weakness-chevron, and narration-frame slice. The remaining
-  component migrations are tracked under Step 8.
+  footer, H3-rule, weakness-chevron, and narration-frame slice. Step 8 completes
+  the remaining component migrations.
 - [x] Avoid file-existence detection; choose behavior from explicit provider
   values.
 
@@ -124,26 +125,27 @@ decorations, exact torn-paper contours, or masks traced from the source.
 
 ### 8. Remove unconditional asset loads
 
-- [ ] Make `litm-book` compile with portable assets only.
-- [ ] Make every exported component compile with its portable provider value or
+- [x] Make `litm-book` compile with portable assets only.
+- [x] Make every exported component compile with its portable provider value or
   an intentional procedural fallback.
-- [ ] Remove eager font-dependent placeholder evaluation.
-- [ ] Add useful errors when a component explicitly requires user-supplied art.
+- [x] Remove eager font-dependent placeholder evaluation.
+- [x] Add useful errors when a component explicitly requires user-supplied art.
 
 ### 9. Add portable typography
 
-- [ ] Define fallback font families that compile in the Typst web app without
+- [x] Define fallback font families that compile in the Typst web app without
   uploaded fonts.
-- [ ] Keep the preferred LitM font mapping for the clone/full provider.
-- [ ] Document the expected fidelity difference.
-- [ ] Ensure the initialized package has no unknown-font warnings.
+- [x] Keep the preferred LitM font mapping for the clone/full provider.
+- [x] Document the expected fidelity difference.
+- [x] Ensure a copied-package portable starter has no unknown-font warnings;
+  the actual `typst init` check remains in Step 16.
 
 ### 10. Preserve full fidelity
 
-- [ ] Compile the clone starter with generated assets and bundled fonts.
-- [ ] Keep the full showcase at 41 pages.
-- [ ] Compare representative pages after each shared API migration.
-- [ ] Confirm that choosing `full-assets` restores every extracted visual.
+- [x] Compile the clone starter with generated assets and bundled fonts.
+- [x] Keep the full showcase at 41 pages.
+- [x] Compare representative pages after each shared API migration.
+- [x] Confirm that choosing `full-assets` restores every extracted visual.
 
 ### 11. Add Universe source files
 

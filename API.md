@@ -21,14 +21,15 @@ path:
 #import "../lib.typ": *
 ```
 
-Compile from the repository root so absolute `/assets/...` paths resolve:
+For the clone's preferred fonts, compile from the repository root with the
+bundled font directory:
 
 ```sh
 typst compile --root . --font-path fonts your-file.typ output/your-file.pdf
 ```
 
-The official artwork is not shipped. Run `python scripts/setup-assets.py`
-before using components that reference extracted assets. See
+Portable mode needs neither a font path nor generated assets. The clone's full
+mode requires `python scripts/setup-assets.py`; see
 [assets/README.md](assets/README.md).
 
 This release supports repository-relative imports from a clone. It is not yet
@@ -47,7 +48,7 @@ implementation by responsibility; they are not separate public entrypoints.
 | [`src/elements.typ`](src/elements.typ) | Inline and paragraph-level semantics: tags, statuses, limits, icons, labels, ledes, drop caps, narration, quotes, and simple sidebars. |
 | [`src/blocks.typ`](src/blocks.typ) | Larger compositions and page constructors: themes, challenges, journeys, tropes, cards, tables, transitions, and multi-column layouts. |
 | [`src/colors.typ`](src/colors.typ) | Internal palette constants and the public `colors` namespace. |
-| [`src/fonts.typ`](src/fonts.typ) | Internal font/weight constants and the public `fonts` and `weights` namespaces. |
+| [`src/fonts.typ`](src/fonts.typ) | Portable and full typography profiles, scoped role helpers, and the public `fonts` and `weights` namespaces. |
 | [`src/spacing.typ`](src/spacing.typ) | InDesign-derived spacing constants and the public `spacing` namespace. |
 | [`template/main.typ`](template/main.typ) | Minimal starter document intended for authors to copy and edit. |
 | [`examples/litm-templates.typ`](examples/litm-templates.typ) | Full implementation/reference showcase used to exercise and validate the API. |
@@ -65,8 +66,8 @@ location is not part of the compatibility contract. A function may move between
   content unless noted otherwise. With a package import, construct project-owned
   files with `path("assets/...")` or pass `image(...)` content so package code
   can access them. Legacy strings remain supported for clone-relative imports,
-  where the media operation and project root are shared. `transition-art` is the
-  temporary exception documented in its section.
+  where the media operation and project root are shared. `transition-art` also
+  accepts raw bytes and data URIs as documented in its section.
 - Functions marked **page-owning** emit a complete page. Do not add a
   `pagebreak()` immediately before or after them.
 - Closed options such as `might`, `side`, and `fit` reject unknown values with
@@ -84,6 +85,7 @@ location is not part of the compatibility contract. A function may move between
   title: "My Adventure",
   running: "My Adventure",
   assets: full-assets,
+  typography: full-fonts,
   paper-image: image(
     full-assets.papers.book,
     width: 100%,
@@ -112,6 +114,7 @@ parchment, running footer, and list defaults.
   title: "My Adventure",
   running: "My Adventure",
   assets: portable-assets,
+  typography: portable-fonts,
   paper-image: path("assets/paper.jpg"),
   paper-fill: colors.paper,
   rule-image: path("assets/heading-rule-red.png"),
@@ -126,10 +129,11 @@ litm-book(
   title: "[Sample Title]",
   running: none,
   assets: portable-assets,
-  paper-image: none,
+  typography: portable-fonts,
+  paper-image: auto,
   paper-fill: colors.paper,
   rule-image: auto,
-  h2-rule-image: none,
+  h2-rule-image: auto,
   body,
 )
 ```
@@ -138,11 +142,15 @@ litm-book(
   package-owned SVG substitutes. After running setup, import `assets/full.typ`
   and pass `assets: full-assets` to select locally generated full-fidelity
   visuals.
-- `paper-image` accepts a resolved path, clone-local path string, or prebuilt
-  content. If omitted, `paper-fill` is used.
+- `typography: portable-fonts` uses only families embedded in Typst. Pass
+  `full-fonts` with `--font-path fonts` for the preferred LitM mapping.
+- `paper-image: auto` uses the selected provider's book paper. It also accepts a
+  resolved path, clone-local path string, or prebuilt content. Pass `none` to
+  use `paper-fill` instead.
 - `rule-image: auto` uses the selected provider's H3 rule. Pass `none` for the
-  procedural tapered rule. `h2-rule-image` accepts a resolved path or
-  clone-local path string.
+  procedural tapered rule. `h2-rule-image: auto` uses the provider's H2 rule;
+  it also accepts a resolved path, clone-local path string, or content, while
+  `none` disables the image rule.
 - `running` falls back to `title`.
 - `art-page` inherits this paper configuration unless explicitly overridden.
 
@@ -204,17 +212,19 @@ Signature:
 cover-page(
   title: "[Sample Title]",
   subtitle: none,
-  background: none,
+  background: auto,
   central-art: none,
-  frame: none,
-  cauldron-logo: none,
-  litm-logo: none,
+  frame: auto,
+  cauldron-logo: auto,
+  litm-logo: auto,
   title-fill: colors.panel_light,
 )
 ```
 
-Media parameters accept paths or prebuilt content. Prebuilt content should be
-sized by the caller when exact fitting matters.
+`auto` selects reusable media from the provider. Portable branding values are
+intentionally `none`, while the cover background and frame have original SVG
+substitutes. `central-art` remains user-supplied and shows a labelled slot when
+omitted. Media parameters also accept paths or prebuilt content.
 
 ### `title-page`
 
@@ -235,15 +245,17 @@ Signature:
 title-page(
   title: "[Sample Title]",
   subtitle: none,
-  cauldron-logo: none,
-  litm-logo: none,
+  cauldron-logo: auto,
+  litm-logo: auto,
   cauldron-width: 37%,
   litm-width: 59%,
   background: none,
 )
 ```
 
-`background` accepts a path or page-background content.
+`auto` selects branding from the provider. The portable provider intentionally
+contains no official wordmarks, so labelled slots are shown. `background`
+accepts a path or page-background content.
 
 ### `chapter`
 
@@ -344,9 +356,12 @@ journey(
   title-size: 45pt,
   tags: placeholder,
   consequences: placeholder,
-  paper-image: none,
+  paper-image: auto,
 )
 ```
+
+`paper-image: auto` uses the selected provider's Journey paper. Pass `none` for
+the solid dark fallback.
 
 ### `vignette-page`
 
@@ -362,7 +377,7 @@ Tiles Journey vignette cards in a two-column page.
 Signature:
 
 ```typ
-vignette-page(cards, paper-image: none)
+vignette-page(cards, paper-image: auto)
 ```
 
 ### `trope-page`
@@ -683,17 +698,20 @@ dropcap(
   size: 16pt,
   leading: 8pt,
   fill: colors.ink,
-  font: fonts.display,
+  font: auto,
   weight: weights.semibold,
   cap-size: 70pt,
   cap-fill: colors.dark_red,
-  cap-font: fonts.display,
+  cap-font: auto,
   cap-weight: weights.semibold,
   cap-dy: 0pt,
   gap: 0pt,
   cap-hang: 0pt,
 )
 ```
+
+`font: auto` and `cap-font: auto` use the active display role. Pass an explicit
+family string to override either one.
 
 ### `narration`
 
@@ -897,15 +915,16 @@ Places labels at fractional coordinates over constellation art.
 
 ```typ
 constellation(
-  art: path("assets/constellation.png"),
+  art: auto,
   labels: auto,
   positions: default-positions,
   width: 212pt,
 )
 ```
 
-`labels` and `positions` must have the same length. `labels: auto` produces
-placeholder `[tag]` labels for every position.
+`art: auto` uses the selected provider's diagram. `labels` and `positions` must
+have the same length. `labels: auto` produces placeholder `[tag]` labels for
+every position.
 
 ## Adventure and rules blocks
 
@@ -1149,13 +1168,16 @@ trope-card(
   kits: (),
   choose: (),
   backpack: (),
-  texture: none,
+  texture: auto,
   width: 268pt,
   pad-x: 15pt,
   pad-top: 19pt,
   pad-bottom: 14pt,
 )
 ```
+
+`texture: auto` uses the selected provider's card frame. Pass `none` for the
+plain procedural card.
 
 ## Tables and generators
 
@@ -1205,12 +1227,15 @@ oracle(
   roll-header: [Roll d66],
   roll-width: 40pt,
   total-width: 564pt,
-  header-art: path("assets/oracle-header.png"),
-  header-aspect: 4498 / 288,
+  header-art: auto,
+  header-aspect: auto,
   row-dark: rgb("#e2d7c6"),
   row-light: rgb("#ebe5db"),
 )
 ```
+
+`header-art: auto` uses the selected provider's oracle banner, and
+`header-aspect: auto` measures that media's natural aspect ratio.
 
 ### `d6-list`
 
@@ -1242,10 +1267,13 @@ entry-title(
   fill: colors.dark_red,
   weight: weights.extrabold,
   style: "normal",
-  font: fonts.display,
+  font: auto,
   below: spacing.md,
 )
 
+
+`font: auto` uses the active display role; an explicit family string overrides
+it for this title only.
 themebook-title(
   body,
   fill: colors.deep_brown,
@@ -1295,9 +1323,17 @@ and `success`.
 Available namespaces:
 
 - `colors`: palette and tag/panel fills.
-- `fonts`: bundled family names.
+- `fonts`: preferred clone family names, equivalent to `full-fonts`.
+- `portable-fonts`: document profile using only Typst-embedded families.
+- `full-fonts`: preferred LitM document profile for use with `--font-path fonts`.
 - `weights`: regular through black.
 - `spacing`: `xs`, `sm`, `md`, `lg`, and `xl`.
+
+The typography profiles share these roles: `body`, `display`, `blackletter`,
+`title`, `hand`, `hand_brush`, `note`, and `heavy`. Pass a complete profile to
+`litm-book(typography: ...)`. Portable mode prioritizes reliable compilation;
+its substitutes do not reproduce the blackletter, old-style, or handwritten
+faces, and their metrics can change wrapping and pagination.
 
 `portable-assets` is the public redistributable provider record. Its 91
 non-branding values are package-owned original SVG substitutes; the four

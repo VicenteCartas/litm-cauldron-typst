@@ -10,7 +10,7 @@
 // =============================================================================
 
 #import "src/colors.typ": colors
-#import "src/fonts.typ": fonts, weights
+#import "src/fonts.typ": fonts, weights, portable-fonts, full-fonts
 #import "src/spacing.typ": spacing
 #import "src/assets.typ": portable-assets
 #import "src/elements.typ": (

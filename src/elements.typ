@@ -88,15 +88,19 @@
 // tier the baked "4" badge is used. `italic: false` gives an upright label (the
 // page-23 challenge "LIMIT", Texturina bold; page 6's "limit" stays italic).
 #let limit-tag(body, tier: none, italic: true) = context {
+  let icons = litm-assets.get().icons
   let shield = if tier == none {
-    image("/assets/icons/limit-badge.png", height: 1.16em)
+    assert(icons.limit_badge != none, message: "selected asset provider has no limit badge")
+    asset-media(icons.limit_badge, height: 1.16em, label: "limit badge")
   } else {
-    let base = image("/assets/icons/limit-shield.png", height: 1.16em)
+    let source = icons.named.limit_shield
+    assert(source != none, message: "selected asset provider has no limit shield")
+    let base = asset-media(source, height: 1.16em, label: "limit shield")
     let bw = measure(base).width
     box(width: bw, height: 1.16em, {
       place(horizon + center, base)
-      place(horizon + center, dy: -0.04em, text(
-        font: font-display, weight: w-black, size: 0.72em, fill: rgb("#e3d2c1"),
+      place(horizon + center, dy: -0.04em, font-display(
+        weight: w-black, size: 0.72em, fill: rgb("#e3d2c1"),
       )[#tier])
     })
   }
@@ -125,41 +129,41 @@
   move(dy: dy, asset-media(path, height: size, label: "inline-icon path")),
 )
 
-// The bundled icon set (assets/icons/, extracted by scripts/extract-icons.py).
-// `icon("success")`, `icon("die-3")`, `icon("backpack")`, ... -- one canonical
-// name per icon. Add a new bundled icon by adding a line here.
-#let _icon-files = (
-  success: "success.png",
-  "success-consequence": "success-consequence.png",
-  consequence: "consequence.png",
-  backpack: "backpack.png",
-  scratch: "scratch.png",
-  origin: "origin.png",
-  adventure: "adventure.png",
-  greatness: "greatness.png",
-  dice: "dice.png",
-  "die-1": "die-1.png",
-  "die-2": "die-2.png",
-  "die-3": "die-3.png",
-  "die-4": "die-4.png",
-  "die-5": "die-5.png",
-  "die-6": "die-6.png",
-  skippable: "skippable.png",
-  "solo-coop": "solo-coop.png",
-  "core-revelation": "core-revelation.png",
-  "lore-revelation": "lore-revelation.png",
-  "secret-torch": "secret-torch.png",
-  "countdown-limit": "countdown-limit.png",
-  "limit-shield": "limit-shield.png",
+// Public icon names map to semantic provider keys rather than filenames. This
+// keeps one canonical definition for both the portable and full providers.
+#let _icon-keys = (
+  success: "success",
+  "success-consequence": "success_consequence",
+  consequence: "consequence",
+  backpack: "backpack",
+  scratch: "scratch",
+  origin: "origin",
+  adventure: "adventure",
+  greatness: "greatness",
+  dice: "dice",
+  "die-1": "die_1",
+  "die-2": "die_2",
+  "die-3": "die_3",
+  "die-4": "die_4",
+  "die-5": "die_5",
+  "die-6": "die_6",
+  skippable: "skippable",
+  "solo-coop": "solo_coop",
+  "core-revelation": "core_revelation",
+  "lore-revelation": "lore_revelation",
+  "secret-torch": "secret_torch",
+  "countdown-limit": "countdown_limit",
+  "limit-shield": "limit_shield",
 )
-#let icon(name, size: 1.2em, baseline: 20%, dy: 0pt) = {
-  assert(name in _icon-files, message: "unknown icon: " + name)
-  inline-icon("/assets/icons/" + _icon-files.at(name), size: size, baseline: baseline, dy: dy)
+#let icon(name, size: 1.2em, baseline: 20%, dy: 0pt) = context {
+  assert(name in _icon-keys, message: "unknown icon: " + name)
+  let source = litm-assets.get().icons.named.at(_icon-keys.at(name))
+  assert(source != none, message: "selected asset provider has no icon named " + name)
+  inline-icon(source, size: size, baseline: baseline, dy: dy)
 }
 
 // --- Key word (inline ALL-CAPS label, e.g. "NOTABLE RESIDENTS") -------------
-#let key-word(body) = text(
-  font: font-display,
+#let key-word(body) = font-display(
   weight: w-extrabold,
   size: 12pt,
   tracking: 0.025em,
@@ -178,11 +182,15 @@
   fill: dark-red,
   weight: w-extrabold,
   style: "normal",
-  font: font-display,
+  font: auto,
   below: space-md,
 ) = {
-  set text(font: font, weight: weight, style: style, size: size, fill: fill)
-  block(below: below, body)
+  let styled = if font == auto {
+    font-display(weight: weight, style: style, size: size, fill: fill)[#body]
+  } else {
+    text(font: font, weight: weight, style: style, size: size, fill: fill)[#body]
+  }
+  block(below: below, styled)
 }
 
 // --- Themebook title (InDesign "Title Themebook", 45pt blackletter) ----------
@@ -198,14 +206,14 @@
   leading: 0.75em,
   top-edge: "cap-height",
   bottom-edge: "baseline",
-) = {
+) = context {
   // InDesign leads these blackletter titles ~solid (Titles:TITLE 1 is 55/54,
   // Themebooks:Title Themebook is 45/45). Typst line advance = cap-height +
   // leading, and UnifrakturCook's cap-height is ~0.24em, so ~0.75em lands the
   // baseline-to-baseline advance at ~the point size. Without an explicit leading
   // a wrapped title inherits the body leading and the lines sit too close.
   set text(
-    font: font-blackletter,
+    font: font-family("blackletter"),
     weight: w-bold,
     size: size,
     fill: fill,
@@ -223,7 +231,7 @@
 // 14pt and its bracket/ascender ink overflows upward into the gap.
 #let kicker(body, indent: 0pt) = block(below: space-xl, {
   set par(leading: 0.45em)
-  pad(left: indent, text(font: font-display, weight: w-black, size: 10pt, fill: dark-red, tracking: 0.03em)[#upper(body)])
+  pad(left: indent, font-display(weight: w-black, size: 10pt, fill: dark-red, tracking: 0.03em)[#upper(body)])
 })
 
 // --- Lede / "Highlight" intro paragraph -------------------------------------
@@ -234,8 +242,7 @@
 // `above` also accounts for TITLE 2's separate 7pt underline paragraph. It only
 // wins when the preceding block claims less space, so H1/drop-cap compositions
 // and other larger title gaps remain unchanged.
-#let lede(body, fill: ink, below: 14.1pt) = block(above: 12.2pt, below: below, text(
-  font: font-display,
+#let lede(body, fill: ink, below: 14.1pt) = block(above: 12.2pt, below: below, font-display(
   weight: w-semibold,
   size: 14pt,
   fill: fill,
@@ -250,17 +257,21 @@
   size: 16pt,
   leading: 8pt,
   fill: ink,
-  font: font-display,
+  font: auto,
   weight: w-semibold,
   cap-size: 70pt,
   cap-fill: dark-red,
-  cap-font: font-display,
+  cap-font: auto,
   cap-weight: w-semibold,
   cap-dy: 0pt,
   gap: 0pt,
   cap-hang: 0pt,
 ) = {
-  let bstyle(c) = text(font: font, weight: weight, size: size, fill: fill)[#c]
+  let bstyle(c) = if font == auto {
+    font-display(weight: weight, size: size, fill: fill)[#c]
+  } else {
+    text(font: font, weight: weight, size: size, fill: fill)[#c]
+  }
   // Generous space above and below so the lede sits apart from the title and
   // the body without callers adding spacing by hand.
   block(above: 0.7cm, below: 0.6cm, layout(bounds => context {
@@ -270,12 +281,11 @@
     } else {
       let first = clusters.first()
       let rest = clusters.slice(1).join("")
-      let cap = text(
-        font: cap-font,
-        weight: cap-weight,
-        size: cap-size,
-        fill: cap-fill,
-      )[#first]
+      let cap = if cap-font == auto {
+        font-display(weight: cap-weight, size: cap-size, fill: cap-fill)[#first]
+      } else {
+        text(font: cap-font, weight: cap-weight, size: cap-size, fill: cap-fill)[#first]
+      }
       let capw = measure(cap).width
       let lh = measure(bstyle("Xg")).height + leading
 
@@ -334,7 +344,7 @@
   let source = if bg == auto { litm-assets.get().frames.narration } else { bg }
   let inner = block(width: size.width, {
     set par(leading: leading, spacing: 14pt) // Kalam 13pt: ~15pt advance, ~23.5pt between paragraphs
-    text(font: font-note, size: 13pt, fill: ink)[#body]
+    font-note(size: 13pt, fill: ink)[#body]
   })
   let h = measure(inner).height + 2 * pad-y
   box(width: size.width, height: h, {
@@ -363,7 +373,7 @@
 #let quote-note(body) = block(
   width: 100%,
   spacing: 0.6em,
-  align(center, text(font: font-note, size: 13pt, fill: deep-brown)[#body]),
+  align(center, font-note(size: 13pt, fill: deep-brown)[#body]),
 )
 
 // --- Sidebar (beige boxed aside; handwritten title + body) ------------------
@@ -377,14 +387,12 @@
   spacing: 1em,
   {
     if title != none {
-      block(spacing: 0.4em, text(
-        font: font-hand-brush,
+      block(spacing: 0.4em, font-hand-brush(
         size: 20pt,
         fill: dark-red,
         tracking: 0.01em,
       )[#title])
     }
-    set text(font: font-hand, size: 15pt, fill: deep-brown)
-    body
+    font-hand(size: 15pt, fill: deep-brown)[#body]
   },
 )

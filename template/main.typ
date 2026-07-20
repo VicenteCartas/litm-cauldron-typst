@@ -10,9 +10,9 @@
   title: "My Adventure",
   running: "My Adventure",
   assets: full-assets,
-  // For the parchment background, download the official asset (see
-  // assets/README.md) and uncomment the line below:
-  // paper-image: image(full-assets.papers.book, width: 100%, height: 100%, fit: "cover"),
+  typography: full-fonts,
+  // The selected provider supplies the parchment and heading rules by default.
+  // Pass paper-image: none to use the plain paper-fill fallback instead.
 )
 
 // Optional bleeding, edge-faded art on a page edge (supply your own image); art-page

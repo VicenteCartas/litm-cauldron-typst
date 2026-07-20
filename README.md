@@ -18,7 +18,8 @@ narration boxes — all built from the same free/open-source fonts.
 - Python 3.12 (the pinned extractor toolchain is tested on 3.12).
 - The official 45-page `LitM Templates v4.pdf` and its linked creator-resource
   folders, obtained under their applicable terms.
-- The fonts in [`fonts/`](fonts), bundled under SIL OFL 1.1.
+- For full-fidelity clone output, the fonts in [`fonts/`](fonts), bundled under
+  SIL OFL 1.1. Portable mode uses fonts embedded in Typst.
 
 ## Quick start
 
@@ -26,10 +27,10 @@ The repository intentionally contains no official artwork, PDF, IDML, or linked
 resources. Provision them locally before compiling the asset-backed starter or
 the full reference showcase.
 
-This release is intended to be cloned, not installed through Typst Universe.
-Generated licensed assets must live under this repository's `assets/` directory,
-and the bundled fonts require `--font-path fonts`, so `typst init @preview/...`
-is not supported yet.
+This release is still intended to be cloned rather than installed through Typst
+Universe. The shared runtime now supports portable assets and embedded fonts,
+but the Universe-specific manifest, starter, and generated package bundle have
+not been added yet, so `typst init @preview/...` is not supported at this step.
 
 1. Clone the repository and create a Python environment:
 
@@ -195,14 +196,20 @@ extracts, and derives the required git-ignored outputs, then writes the
 `full-assets` provider. See [`assets/README.md`](assets/README.md) for both asset
 sets and the complete local input/output catalog.
 
-Then point the background at the parchment:
+Select the generated provider once; `litm-book` then uses its paper and heading
+rules automatically:
 
 ```typ
+#import "assets/full.typ": full-assets
+
 #show: litm-book.with(
   title: "My Adventure",
-  paper-image: image("/assets/2 PAPER Portrait LitM BG.jpg", width: 100%, height: 100%, fit: "cover"),
+  assets: full-assets,
+  typography: full-fonts,
 )
 ```
+
+Pass `paper-image: none` only when you want the plain `paper-fill` fallback.
 
 The full showcase explicitly selects `full-assets` and therefore requires local
 setup. The portable starter uses the included substitutes; supply artwork you
@@ -292,12 +299,21 @@ the bundled template pages do not use that offline path.
 
 ## Fonts
 
-The fonts are not public domain; they are redistributable free/open-source fonts
-under the SIL Open Font License 1.1, and that license is shipped with them:
-**Labrada** (body), **Texturina** (display), **UnifrakturCook** (blackletter),
-**IM Fell English**, **Caveat** / **Caveat Brush** (handwriting), **Kalam**, and
-**Roboto**. See [`fonts/README.md`](fonts/README.md) and
-[`fonts/OFL.txt`](fonts/OFL.txt).
+`litm-book` defaults to `portable-fonts`, which uses `Libertinus Serif`, `New
+Computer Modern`, and `DejaVu Sans Mono`. Typst embeds these families in its CLI
+and web app, so portable documents need no uploaded fonts.
+
+The clone starter selects `full-fonts` for visual fidelity. Its preferred faces
+are **Labrada** (body), **Texturina** (display), **UnifrakturCook**
+(blackletter), **IM Fell English**, **Caveat** / **Caveat Brush**
+(handwriting), **Kalam**, and **Roboto**. They are redistributable under SIL OFL
+1.1 but are not public domain; compile clone documents with `--font-path fonts`.
+See [`fonts/README.md`](fonts/README.md) and [`fonts/OFL.txt`](fonts/OFL.txt).
+
+The portable substitutes preserve hierarchy and readability rather than exact
+metrics. Display, blackletter, and handwritten text therefore looks different
+and can wrap or paginate differently. Selecting `full-fonts` restores the
+preferred typography.
 
 ## What is *not* included
 

@@ -16,6 +16,11 @@
   asset-media(value, width: width, height: height, fit: fit)
 }
 
+#let _required-asset(value, label) = {
+  assert(value != none, message: "selected asset provider has no " + label)
+  value
+}
+
 // --- Might (theme type) info -------------------------------------------------
 // One place to map a theme's might -- "origin", "adventure", "greatness", or
 // "variable" -- to its accent colour, glyph, name-border flourish, and labels.
@@ -36,16 +41,21 @@
 
 // The might glyph(s) in cream (`-light`) or the might colour (`-color`): leaf / swords /
 // crown, or all three side by side for variable might.
-#let might-glyph(kind, height: 12pt, colored: false) = {
-  let sfx = if colored { "-color" } else { "-light" }
+#let might-glyph(kind, height: 12pt, colored: false) = context {
+  let icons = litm-assets.get().icons
+  let sources = if colored { icons.might_color } else { icons.might_light }
+  let glyph(name, glyph-height) = _media(
+    _required-asset(sources.at(name), name + " might glyph"),
+    height: glyph-height,
+  )
   if lower(kind) == "variable" {
     grid(
       columns: 3, column-gutter: 1.5pt, align: horizon,
-      ..("origin", "adventure", "greatness").map(n =>
-        image("/assets/icons/" + n + sfx + ".png", height: height * 0.66)),
+      ..("origin", "adventure", "greatness").map(name => glyph(name, height * 0.66)),
     )
   } else {
-    image("/assets/icons/" + might-info(kind).icon + sfx + ".png", height: height)
+    let name = might-info(kind).icon
+    glyph(name, height)
   }
 }
 
@@ -66,11 +76,12 @@
   eyebrow: auto,
   examples: (),
   body,
-) = {
+) = context {
   let info = might-info(might)
+  let flourish = litm-assets.get().flourishes.themebook.at(info.underline)
   let eb = if eyebrow == auto { info.label + " Themebook" } else { eyebrow }
   block(breakable: false, width: 100%, spacing: 0.9em, {
-    pad(left: 31pt, text(font: font-display, style: "italic", size: 14pt, fill: info.color)[#eb])
+    pad(left: 31pt, font-display(style: "italic", size: 14pt, fill: info.color)[#eb])
     v(space-lg)
     // Variable might has NO single badge (it spans all three), so the source shows the
     // blackletter name alone; the other mights get their colour badge before the name.
@@ -87,12 +98,15 @@
     // Name-border flourish (the flat line + the left scroll that wraps up around
     // the badge, composited from the reference), overlaid behind the header so it
     // never consumes a line of flow space.
-    place(dx: -51pt, dy: -113pt, image("/assets/underline 3 " + info.underline + ".png", width: 430pt))
+    place(dx: -51pt, dy: -113pt, _media(
+      _required-asset(flourish, info.underline + " themebook flourish"),
+      width: 430pt,
+    ))
     v(15pt)
     if examples.len() > 0 {
       v(1pt)
-      text(
-        font: font-display, weight: w-black, size: 10pt, tracking: 0.05em,
+      font-display(
+        weight: w-black, size: 10pt, tracking: 0.05em,
         fill: info.color.darken(15%),
       )[#upper(examples.join("  +  "))]
     }
@@ -103,7 +117,7 @@
 // --- Lettered question list (A, B, C ... badges) -----------------------------
 #let _letter-badge(ch) = box(baseline: 20%, box(
   fill: panel-taupe, radius: 2pt, inset: (x: 3.5pt, y: 1.2pt),
-  text(font: font-display, weight: w-bold, size: 8.5pt, fill: paper)[#ch],
+  font-display(weight: w-bold, size: 8.5pt, fill: paper)[#ch],
 ))
 #let question-list(..items, first-bold: true) = block(spacing: 0.7em, {
   for (i, it) in items.pos().enumerate() {
@@ -155,26 +169,34 @@
   frame: auto,
   bleed-l: 0pt,
   bleed-r: 0pt,
-) = {
+) = context {
   let info = might-info(might)
+  let assets = litm-assets.get()
   // Each card's ornate frame is its might's colour (origin green / adventure red /
-  // greatness purple); `auto` picks the extracted frame for the might. `none` keeps
-  // the plain coloured box.
+  // greatness purple); `auto` picks the selected provider's frame for the might.
+  // `none` keeps the intentional plain coloured fallback.
   let frame = if frame == auto {
-    if might in ("origin", "adventure", "greatness") { "/assets/theme-frame-" + might + ".png" } else { none }
+    if might in ("origin", "adventure", "greatness") {
+      assets.frames.theme.at(might)
+    } else {
+      none
+    }
   } else { frame }
   let label = if theme-label == auto { "[" + upper(info.label) + " THEME]" } else { theme-label }
   // Header row: the theme label is CENTRED (InDesign "Theme Kit Might" = CenterAlign)
   // with the might glyph hanging at the right.
   let header-inner = box(width: 100%, height: 14pt, {
-    place(horizon + center, text(font: font-body, weight: w-semibold, size: 9.5pt, fill: paper-warm, tracking: 0.04em)[#label])
+    place(horizon + center, font-body(weight: w-semibold, size: 9.5pt, fill: paper-warm, tracking: 0.04em)[#label])
     place(horizon + right, might-glyph(might, height: 13.7pt))
   })
   // Faint section separator (the extracted wavy rule, "Separator Theme Kits"). The
   // measured card gives the separator sections ~25pt advance (vs 13pt within a section),
   // so it sits in generous space above and below.
   let sep(above: 6.5pt, below: 6.5pt) = if frame != none {
-    block(above: above, below: below, align(center, image("/assets/theme-separator.png", width: 77.5%)))
+    block(above: above, below: below, align(center, _media(
+      _required-asset(assets.rules.theme_separator, "theme separator"),
+      width: 77.5%,
+    )))
   } else { none }
   let special-marker = rect(
     width: 9.17pt, height: 9.17pt, radius: 1.5pt,
@@ -189,14 +211,14 @@
     // big `below`; the sections are 11pt "Base Tags" at 13pt leading, all centred.
     block(above: 0pt, below: 13pt, highlight(
       fill: tag-yellow, extent: 1.5pt, top-edge: "cap-height", bottom-edge: -1.5pt, radius: 0pt,
-    )[#text(font: font-display, weight: w-medium, style: "italic", size: 19pt, fill: ink)[#power-title]])
+    )[#font-display(weight: w-medium, style: "italic", size: 19pt, fill: ink)[#power-title]])
     block(text(size: 11pt)[#power-tags.map(t => tag(t)).join([, ])])
     if weakness-tags.len() > 0 {
       sep()
       block(text(size: 11pt)[#weakness-line(weakness-tags)])
     }
     sep(below: 3.1pt)
-    block(text(font: font-note, size: 12pt, fill: deep-brown)[#quest])
+    block(font-note(size: 12pt, fill: deep-brown)[#quest])
     if special != none {
       // The source special is BASIC TXT Indent 5/-5: 11.5pt Labrada on 13pt
       // leading, centred, with a 9.17pt inline checkbox anchored 2pt upward.
@@ -206,11 +228,12 @@
         set par(leading: 0.49em)
         place(top + left, dy: -0.02pt, special-marker)
         h(11.79pt)
-        text(font: font-body, size: 11.5pt)[#special]
+        font-body(size: 11.5pt)[#special]
       }))
     }
   }
   if frame != none {
+    let frame = _required-asset(frame, might + " theme frame")
     // Ornate extracted frame behind the content: the header sits over the coloured
     // bar, the body over the parchment. The frame stretches to the measured height,
     // and `bleed` lets the card spill past the column edges like the source.
@@ -252,15 +275,19 @@
   power-tags: (),
   weakness-tags: (),
   width: 100%,
-) = {
+) = context {
   let info = if might != none { might-info(might) } else { none }
-  let frame = "/assets/story-frame-" + (if info != none { lower(might) } else { "neutral" }) + ".png"
+  let frame-key = if info != none { lower(might) } else { "neutral" }
+  let frame = _required-asset(
+    litm-assets.get().frames.story.at(frame-key),
+    frame-key + " story frame",
+  )
   // Header: the might-coloured label + glyph sit on the PARCHMENT (no coloured bar);
   // the neutral card has no header at all.
   let header = if info != none {
     let label = if theme-label == auto { "[" + upper(info.label) + " THEME]" } else { theme-label }
     box(width: 100%, height: 14pt, {
-      place(horizon + center, text(font: font-body, weight: w-semibold, size: 9.5pt, fill: info.color, tracking: 0.04em)[#label])
+      place(horizon + center, font-body(weight: w-semibold, size: 9.5pt, fill: info.color, tracking: 0.04em)[#label])
       place(horizon + right, might-glyph(might, height: 13.7pt, colored: true))
     })
   } else { none }
@@ -268,7 +295,7 @@
     set par(leading: 0.56em, justify: false)
     block(above: 0pt, below: 12pt, highlight(
       fill: tag-yellow, extent: 1.5pt, top-edge: "cap-height", bottom-edge: -1.5pt, radius: 0pt,
-    )[#text(font: font-display, weight: w-medium, style: "italic", size: 19pt, fill: ink)[#power-title]])
+    )[#font-display(weight: w-medium, style: "italic", size: 19pt, fill: ink)[#power-title]])
     for p in power-tags {
       block(above: 0pt, below: 6pt, text(size: 11pt)[#tag(p)])
     }
@@ -351,9 +378,16 @@
 // as the bare 12pt image; `tagline` overlays it with a block-level `place` (out of
 // flow, so it never grows the line -- like InDesign's fixed 13pt leading) and an
 // h(12pt) first-line indent reserves its space.
-#let _chevron-badge(up: true) = image(
-  "/assets/icons/chevron-" + (if up { "up" } else { "down" }) + ".png", width: 12pt,
-)
+#let _chevron-badge(up: true) = context {
+  let direction = if up { "up" } else { "down" }
+  let source = litm-assets.get().icons.action_chevron.at(direction)
+  _media(_required-asset(source, direction + " action chevron"), width: 12pt)
+}
+
+#let _action-banner(kind) = context {
+  let source = litm-assets.get().banners.action.at(kind)
+  _section-banner(_required-asset(source, kind + " action banner"))
+}
 
 // A small taupe label pill with inverse-rounded corners (e.g. [EFFECT]). The
 // InDesign shading follows the text LINE, so the pill is ~12.5pt tall for 7pt
@@ -361,18 +395,18 @@
 // rest of the height (a 2pt inset gave a too-short 8.75pt pill).
 #let _pill-label(label, size: 7pt) = notched-box(
   fill: rgb("#cfbfb4"), radius: 2.835pt, inset: (x: 6pt, y: 3.9pt),
-  text(font: font-display, weight: w-extrabold, size: size, fill: dark-brown, tracking: 0.14em)[#upper(label)],
+  font-display(weight: w-extrabold, size: size, fill: dark-brown, tracking: 0.14em)[#upper(label)],
 )
 
 // --- Action grimoire entry (title + boxed examples + description) -----------
 #let action-grimoire-entry(title: [Action Grimoire Entry], examples: (), body) = {
-  block(below: 0.4em, text(font: font-display, weight: w-extrabold, size: 18pt, fill: dark-red)[#title])
+  block(below: 0.4em, font-display(weight: w-extrabold, size: 18pt, fill: dark-red)[#title])
   if examples.len() > 0 {
     block(above: 5.669pt, below: 8.504pt, notched-box(
       width: 100%, fill: rgb("#c7bcab"), radius: 5.669pt, inset: (x: 12pt, y: 10pt),
       {
         set par(leading: 0.5em, justify: false)
-        text(font: font-note, size: 12pt, fill: dark-brown)[#examples.map(e => box[#e]).join([ • ])]
+        font-note(size: 12pt, fill: dark-brown)[#examples.map(e => box[#e]).join([ • ])]
       },
     ))
   }
@@ -391,7 +425,7 @@
 #let rote(title: [Rote title], flavour: none, practitioners: none, description: none) = {
   block(below: 0.5em, highlight(
     fill: tag-yellow, extent: 1.5pt, top-edge: "cap-height", bottom-edge: -1.5pt, radius: 0pt,
-  )[#text(font: font-display, style: "italic", weight: w-medium, size: 18pt, fill: ink)[#title]])
+  )[#font-display(style: "italic", weight: w-medium, size: 18pt, fill: ink)[#title]])
   set par(justify: false)
   if flavour != none { block(above: 0pt, below: 0.62em, text(size: 11pt, style: "italic")[#flavour]) }
   if practitioners != none {
@@ -406,7 +440,7 @@
 // The tags flow as a justified paragraph with the chevron badge hanging on the
 // first line, matching the reference (not one item per line).
 #let power(positive: (), negative: ()) = block(spacing: 0.7em, {
-  block(width: 100%, below: 0.55em, _section-banner("/assets/icons/section-banner-power.png"))
+  block(width: 100%, below: 0.55em, _action-banner("power"))
   // 13pt baseline advance (InDesign) for the 11pt tag paragraph; the `•` separator
   // pulls a slightly taller metric, so 0.52em lands on 13pt (0.55em was ~13.4).
   set par(justify: false, leading: 0.52em)
@@ -424,7 +458,7 @@
 
 // --- Success section (effects + extra feats) --------------------------------
 #let success(effects: (), extra-feats: ()) = block(spacing: 0.7em, {
-  block(width: 100%, below: 0.5em, _section-banner("/assets/icons/section-banner-success.png"))
+  block(width: 100%, below: 0.5em, _action-banner("success"))
   for (label, desc) in effects {
     block(above: 0pt, below: 0.55em, grid(
       columns: (auto, 1fr), column-gutter: 7pt, align: (left + horizon, left + horizon),
@@ -445,7 +479,7 @@
 
 // --- Consequences section ---------------------------------------------------
 #let consequence(..items) = block(spacing: 0.7em, {
-  block(width: 100%, below: 0.5em, _section-banner("/assets/icons/section-banner-consequence.png"))
+  block(width: 100%, below: 0.5em, _action-banner("consequence"))
   set par(justify: false, leading: 0.55em)
   for it in items.pos() {
     block(above: 0pt, below: 0.3em, grid(
@@ -478,7 +512,7 @@
     width: 100%, fill: rgb("#d6cec2"), radius: 5.669pt, inset: (x: 10pt, y: 8pt),
     {
       set par(leading: 0.5em, justify: false)
-      text(font: font-note, size: 12pt, fill: dark-brown)[#description]
+      font-note(size: 12pt, fill: dark-brown)[#description]
     },
   ))
   block(below: space-lg, { sparkle-badge(); h(2.4pt); tags-line })
@@ -514,11 +548,11 @@
   kicker-text: none,
   title-size: 45pt,
   body,
-) = {
+) = context {
   if eyebrow != none {
-    block(below: 6.8pt, pad(left: 9pt, text(font: font-display, style: "italic", size: 14pt, fill: gold-brown)[#eyebrow]))
+    block(below: 6.8pt, pad(left: 9pt, font-display(style: "italic", size: 14pt, fill: gold-brown)[#eyebrow]))
   }
-  block(above: 0pt, below: -6pt, text(font: font-blackletter, weight: w-bold, size: title-size, fill: deep-brown, top-edge: "bounds", tracking: -0.03em)[#title])
+  block(above: 0pt, below: -6pt, font-blackletter(weight: w-bold, size: title-size, fill: deep-brown, top-edge: "bounds", tracking: -0.03em)[#title])
   // The flourish divider is WIDER than the text column: the source runs it from
   // ~12pt left of the column to ~34pt past the right edge (ending near the page
   // border), so it is placed at its full ~379pt width and nudged left. Its PNG
@@ -526,7 +560,11 @@
   // the following kicker up close to the stroke as in the source. The negative
   // `above` pulls it (and the rest of the page) back up under the lowered title
   // so the kicker/lede/headers stay on the source's baselines.
-  block(above: -2.8pt, below: -3pt, move(dx: -11.7pt, image("/assets/magic-divider.png", width: 379pt)))
+  let divider = litm-assets.get().rules.magic_divider
+  block(above: -2.8pt, below: -3pt, move(dx: -11.7pt, _media(
+    _required-asset(divider, "magic divider"),
+    width: 379pt,
+  )))
   if kicker-text != none { kicker(kicker-text, indent: 8pt) }
   lede(body)
 }
@@ -540,7 +578,7 @@
 #let magic-entry(header: [Magic Header], ingredient: none, body) = {
   block(above: space-md, below: 11.5pt, layout(size => context {
     let rule-art = litm-assets.get().rules.heading_h3
-    let title = text(font: font-display, weight: w-extrabold, size: 18pt, fill: dark-red)[#header]
+    let title = font-display(weight: w-extrabold, size: 18pt, fill: dark-red)[#header]
     let rl = calc.min(113pt, size.width - measure(title).width - 3pt)
     title
     if rl > 12pt {
@@ -590,21 +628,28 @@
   features: (),
   secrets: (),
   threats: (),
-) = {
+) = context {
   let head-brown = rgb("#866c5b")
+  let assets = litm-assets.get()
 
   // Section header: a centred label hugged by the extracted organic flourishes
   // (the short one is mirrored for the right side), or (wide) a left label with
   // the wide trailing flourish -- both lifted from the reference, not drawn.
   let sec(label, wide: false, above: 14pt, below: 8pt) = block(width: 100%, above: above, below: below, {
-    let lbl = text(font: font-display, weight: w-black, size: 6.5pt, fill: head-brown, tracking: 0.16em)[#upper(label)]
-    let rule = image("/assets/icons/section-rule.png", width: 100%)
+    let lbl = font-display(weight: w-black, size: 6.5pt, fill: head-brown, tracking: 0.16em)[#upper(label)]
     if wide {
       grid(
         columns: (auto, auto), column-gutter: 7pt, align: horizon,
-        lbl, image("/assets/icons/section-rule-wide.png", width: 114pt),
+        lbl, _media(
+          _required-asset(assets.rules.challenge_section_wide, "wide challenge section rule"),
+          width: 114pt,
+        ),
       )
     } else {
+      let rule = _media(
+        _required-asset(assets.rules.challenge_section, "challenge section rule"),
+        width: 100%,
+      )
       align(center, grid(
         columns: (1fr, auto, 1fr), column-gutter: 8pt, align: horizon,
         rule, lbl, scale(x: -100%, reflow: false, rule),
@@ -622,8 +667,8 @@
     block(below: 6.8pt, grid(
       columns: (auto, 1fr), column-gutter: 6pt, align: (left + horizon, left + horizon),
       notched-box(fill: rgb("#cfbfb4"), radius: 2.835pt, inset: (x: 5pt, y: 3.8pt),
-        text(font: font-display, weight: w-extrabold, size: 7pt, fill: ink, tracking: 0.22em)[ACTION]),
-      text(font: font-note, size: 12pt)[#threat],
+        font-display(weight: w-extrabold, size: 7pt, fill: ink, tracking: 0.22em)[ACTION]),
+      font-note(size: 12pt)[#threat],
     ))
     for c in cons {
       block(above: 0pt, below: 2.3pt, grid(
@@ -638,7 +683,7 @@
   if art != none {
     block(width: 100%, above: 0pt, below: 8pt, box(width: 100%, height: 312pt, clip: true, {
       if art == auto {
-        place(horizon + center, text(font: font-note, size: 15pt, fill: dark-brown.lighten(35%))[\[Creature illustration\]])
+        place(horizon + center, font-note(size: 15pt, fill: dark-brown.lighten(35%))[\[Creature illustration\]])
       } else {
         place(horizon + center, box(
           width: 100%,
@@ -647,10 +692,10 @@
           align(horizon + center, _media(art, width: 100%, height: 100%, fit: "cover")),
         ))
       }
-      // The decorative art frame is the reference's OWN hand-drawn gold bracket
-      // frame (organic left+right verticals, a bottom rule and emphasised corner
-      // brackets, open at the top), extracted to challenge-frame.png -- not drawn.
-      place(top + left, dy: 8pt, image("/assets/icons/challenge-frame.png", width: 100%))
+      place(top + left, dy: 8pt, _media(
+        _required-asset(assets.frames.challenge, "challenge art frame"),
+        width: 100%,
+      ))
     }))
   }
 
@@ -663,15 +708,16 @@
   //                 SpaceBefore) - 4.55(cap@6.5) = 13.95  (role sits above the
   //                 section-header column start)
   block(width: 100%, above: 0pt, below: 8.835pt, context {
-    let name-text = text(font: font-display, weight: w-black, size: 17pt, fill: rgb("#4f311d"), tracking: 0.05em)[#upper(name)]
+    let name-text = font-display(weight: w-black, size: 17pt, fill: rgb("#4f311d"), tracking: 0.05em)[#upper(name)]
     // Difficulty: one cross-bottony mark per step (add-on challenges prefix "+");
     // baseline 0pt so the crosses sit ON the name baseline (as in the source).
     let crosses = if difficulty > 0 {
       if add-on {
-        text(font: font-display, weight: w-black, size: 16pt, fill: rgb("#4f311d"))[+]
+        font-display(weight: w-black, size: 16pt, fill: rgb("#4f311d"))[+]
         h(4pt)
       }
-      range(difficulty).map(_ => box(baseline: 0pt, image("/assets/icons/challenge-cross.png", height: 13pt))).join(h(2pt))
+      let mark = _required-asset(assets.icons.challenge_cross, "challenge difficulty mark")
+      range(difficulty).map(_ => box(baseline: 0pt, _media(mark, height: 13pt))).join(h(2pt))
     } else { none }
     // The reference centres the NAME on the page and hangs the crosses to its
     // right, so pad the line left by the crosses' width to keep the name centred.
@@ -682,7 +728,7 @@
     }
   })
   if role != none {
-    block(width: 100%, above: 0pt, below: 13.95pt, align(center, text(font: font-display, style: "italic", size: 10pt, fill: mustard, tracking: 0.06em)[#role]))
+    block(width: 100%, above: 0pt, below: 13.95pt, align(center, font-display(style: "italic", size: 10pt, fill: mustard, tracking: 0.06em)[#role]))
   }
   // Full-width centred description when there is no art (the art variant instead
   // puts the description as the first item in the left column, below).
@@ -690,7 +736,7 @@
     block(width: 100%, above: 0pt, below: 12pt, align(center, block(width: 76%, {
       set par(justify: false)
       set align(center)
-      text(font: font-body, size: 11pt)[#description]
+      font-body(size: 11pt)[#description]
     })))
   }
 
@@ -702,15 +748,15 @@
       set par(justify: false, leading: 0.6em)
       set align(center)
       if art != none and description != none {
-        block(above: 0pt, below: 5.669pt, text(font: font-body, size: 10pt)[#description])
+        block(above: 0pt, below: 5.669pt, font-body(size: 10pt)[#description])
       }
       if limits.len() > 0 or countdown != none {
         sec("Limits", above: 17pt, below: 11.5pt)
         for n in limits {
-          block(above: 0pt, below: 7pt, text(font: font-display, weight: w-bold, size: 10pt)[#limit-tag([LIMIT], tier: n, italic: false)])
+          block(above: 0pt, below: 7pt, font-display(weight: w-bold, size: 10pt)[#limit-tag([LIMIT], tier: n, italic: false)])
         }
         if countdown != none {
-          block(above: 0pt, below: 6pt, text(font: font-body, size: 11pt)[#icon("countdown-limit", size: 11pt, baseline: 15%, dy: -2.9pt) #countdown])
+          block(above: 0pt, below: 6pt, font-body(size: 11pt)[#icon("countdown-limit", size: 11pt, baseline: 15%, dy: -2.9pt) #countdown])
         }
       }
       if tags.len() > 0 or statuses.len() > 0 or aspects.len() > 0 {
@@ -718,21 +764,21 @@
         for t in tags { block(above: 0pt, below: 6pt, tag[#t]) }
         for s in statuses { block(above: 0pt, below: 11.5pt, status[#s]) }
         for a in aspects {
-          block(above: 0pt, below: 5.7pt, text(font: font-body, size: 11pt)[#icon(a.at(0), size: 13pt) #a.at(1)])
+          block(above: 0pt, below: 5.7pt, font-body(size: 11pt)[#icon(a.at(0), size: 13pt) #a.at(1)])
         }
       }
       if features.len() > 0 {
         sec("Special Features", below: 8.5pt)
         for f in features {
-          block(above: 0pt, below: 5.6pt, text(font: font-body, weight: w-semibold, size: 10pt)[#f.at(0)])
-          block(above: 0pt, below: 8pt, text(font: font-body, size: 10pt)[#f.at(1)])
+          block(above: 0pt, below: 5.6pt, font-body(weight: w-semibold, size: 10pt)[#f.at(0)])
+          block(above: 0pt, below: 8pt, font-body(size: 10pt)[#f.at(1)])
         }
       }
       if secrets.len() > 0 {
         sec("Secrets", above: 17pt, below: 8.5pt)
         for s in secrets {
-          block(above: 0pt, below: 5.6pt, text(font: font-body, size: 10pt)[#icon("secret-torch", size: 12pt, baseline: 10%) #text(weight: w-bold)[#s.at(0):]])
-          block(above: 0pt, below: 9pt, text(font: font-body, size: 10pt)[#s.at(1)])
+          block(above: 0pt, below: 5.6pt, font-body(size: 10pt)[#icon("secret-torch", size: 12pt, baseline: 10%) #text(weight: w-bold)[#s.at(0):]])
+          block(above: 0pt, below: 9pt, font-body(size: 10pt)[#s.at(1)])
         }
       }
     },
@@ -745,13 +791,20 @@
           for (i, t) in threats.enumerate() {
             action-block(t.at(0), t.at(1))
             if i < threats.len() - 1 {
-              block(above: 2pt, below: 2.3pt, image("/assets/icons/action-rule.png", width: 175pt))
+              block(above: 2pt, below: 2.3pt, _media(
+                _required-asset(assets.rules.challenge_action, "challenge action rule"),
+                width: 175pt,
+              ))
             }
           }
         }
         context {
           let h = measure(box(width: size.width, content)).height
-          place(top + left, dx: -11pt, image("/assets/icons/column-divider.png", width: 6pt, height: h))
+          place(top + left, dx: -11pt, _media(
+            _required-asset(assets.rules.challenge_column, "challenge column divider"),
+            width: 6pt,
+            height: h,
+          ))
           content
         }
       })
@@ -776,12 +829,14 @@
   title-size: 45pt,
   tags: ([\[Tag \#1\]], [\[Tag \#2\]], [\[Tag \#3\]], [\[Tag \#4\]], [\[Tag \#5\]]),
   consequences: ([\[Consequence \#1\]], [\[Consequence \#2\]], [\[Consequence \#3\]]),
-  paper-image: none,
-) = {
+  paper-image: auto,
+) = context {
+  let assets = litm-assets.get()
   let flow-top = 636pt // the stat section (tags + consequences) begins here
   let banner-h = 535pt // the scene banner covers the top of the page
-  let paper = if paper-image != none {
-    _media(paper-image, width: 100%, height: 100%, fit: "cover")
+  let paper-source = if paper-image == auto { assets.papers.journey } else { paper-image }
+  let paper = if paper-source != none {
+    _media(paper-source, width: 100%, height: 100%, fit: "cover")
   }
   page(
     margin: (top: flow-top, bottom: 2.4cm, x: 1.8cm),
@@ -806,7 +861,7 @@
           }
         } else {
           rect(width: 100%, height: 100%, fill: panel-shadow)
-          place(center + horizon, text(font: font-display, size: 11pt, fill: panel-light)[
+          place(center + horizon, font-display(size: 11pt, fill: panel-light)[
             #upper[Full-width journey art]
           ])
         }
@@ -816,7 +871,12 @@
       // cream text stays on top. width+height+fit:"stretch" pins the size (the
       // PNG's aspect maps 1:1, so nothing distorts) -- a bare `width:` mis-sizes
       // it from the PNG's embedded DPI.
-      place(top + left, dx: -1.8cm - 26pt, dy: 608pt - flow-top, image("/assets/notes-paper.png", width: 552pt, height: 210pt, fit: "stretch"))
+      place(top + left, dx: -1.8cm - 26pt, dy: 608pt - flow-top, _media(
+        _required-asset(assets.frames.journey_notes, "Journey notes frame"),
+        width: 552pt,
+        height: 210pt,
+        fit: "stretch",
+      ))
       // Cream title block (eyebrow + blackletter title + description).
       place(top + left, dy: 478pt - flow-top, box(width: 446pt, {
         // Eyebrow = InDesign TITLE 3 (entry-title) with italic + Beige-3 overrides.
@@ -831,7 +891,7 @@
       block(below: 16pt, text(size: 11.5pt)[
         #text(weight: w-bold)[Tags:] #h(2pt) #tags.map(t => tag[#t]).join([, ])
       ])
-      block(below: 4pt, text(font: font-display, weight: w-medium, size: 12pt, fill: dark-red-soft, tracking: 0.02em)[
+      block(below: 4pt, font-display(weight: w-medium, size: 12pt, fill: dark-red-soft, tracking: 0.02em)[
         #upper[General Consequences]
       ])
       for c in consequences {
@@ -855,7 +915,7 @@
       fill: mustard.lighten(70%),
       inset: (x: 8pt, y: 3pt),
       radius: (top-left: 0pt, top-right: 8pt, bottom-right: 0pt, bottom-left: 0pt),
-      text(font: font-title, size: 17pt, fill: dark-red)[#name],
+      font-title(size: 17pt, fill: dark-red)[#name],
     ))
     body
   },
@@ -868,7 +928,7 @@
   radius: 6pt,
   inset: (x: 10pt, y: 8pt),
   spacing: 0.8em,
-  text(font: font-note, size: 12pt, fill: dark-brown)[#body],
+  font-note(size: 12pt, fill: dark-brown)[#body],
 )
 
 // --- Vignette ---------------------------------------------------------------
@@ -881,16 +941,14 @@
   spacing: 0.8em,
   {
     set align(center)
-    block(below: 9pt, text(
-      font: font-display,
+    block(below: 9pt, font-display(
       weight: w-black,
       size: 13pt,
       fill: gold-brown,
       tracking: 0.1em,
     )[#upper(title)])
     if description != none {
-      block(below: 8pt, pad(x: desc-inset, text(
-        font: font-display,
+      block(below: 8pt, pad(x: desc-inset, font-display(
         weight: w-bold,
         size: 12pt,
         fill: ink,
@@ -913,10 +971,12 @@
     [\[Consequence \#3\] Lorem ipsum dolor sit amet, consectetur adipiscing elit.],
   ),
   height: 207pt,
-) = box(width: 100%, height: height, {
+) = context {
+  let frame = _required-asset(litm-assets.get().frames.vignette_card, "vignette card frame")
+  box(width: 100%, height: height, {
   // Torn-paper card texture (edges are baked into the PNG). width+height:100%
   // pins it to the card box so the embedded DPI can't mis-size it.
-  place(top + left, image("/assets/vignette-card.png", width: 100%, height: 100%))
+  place(top + left, _media(frame, width: 100%, height: 100%))
   // Content sits on the parchment with a definite width (so the title/description
   // centre correctly and the consequence grid's 1fr column resolves). 13pt side
   // inset matches the reference (skull bullet sits ~13pt from the card edge).
@@ -930,16 +990,18 @@
           column-gutter: 3pt,
           align: (left + top, left + top),
           move(dy: 1.5pt, icon("consequence", size: 12pt, baseline: 0pt)),
-          text(font: font-body, size: 11.5pt)[#c],
+          font-body(size: 11.5pt)[#c],
         ))
       }
     })
   }))
-})
+  })
+}
 
-#let vignette-page(cards, paper-image: none) = {
-  let paper = if paper-image != none {
-    _media(paper-image, width: 100%, height: 100%, fit: "cover")
+#let vignette-page(cards, paper-image: auto) = context {
+  let source = if paper-image == auto { litm-assets.get().papers.journey } else { paper-image }
+  let paper = if source != none {
+    _media(source, width: 100%, height: 100%, fit: "cover")
   }
   page(
     margin: (top: 52pt, bottom: 2.4cm, x: 36pt),
@@ -972,8 +1034,14 @@
   ),
   height: 216pt,
   bleed: 13pt,
-) = box(width: 100%, height: height, {
-  place(top + left, dx: -bleed, image("/assets/challenge-card.png", width: 100% + 2 * bleed, height: height))
+) = context {
+  let frame = _required-asset(litm-assets.get().frames.vignette_panel, "vignette panel frame")
+  box(width: 100%, height: height, {
+  place(top + left, dx: -bleed, _media(
+    frame,
+    width: 100% + 2 * bleed,
+    height: height,
+  ))
   place(top + left, dx: 17pt, dy: 23pt, block(width: 100% - 40pt, {
     grid(
       columns: (1fr, 1fr), column-gutter: 18pt, align: top,
@@ -987,7 +1055,7 @@
       // RIGHT: "CONSEQUENCES" header (centred over the consequence text, past the
       // hanging skull bullets) + the skull-bulleted list.
       {
-        block(width: 100%, below: 10pt, pad(left: 16pt, align(center, text(font: font-body, weight: w-bold, size: 11.5pt)[CONSEQUENCES])))
+        block(width: 100%, below: 10pt, pad(left: 16pt, align(center, font-body(weight: w-bold, size: 11.5pt)[CONSEQUENCES])))
         set par(justify: false, leading: 0.5em)
         // InDesign uses one hanging-indent paragraph per consequence. Its skull is an
         // anchored object (`BottomLeftAnchor`, Y offset 2.417pt) on the FIRST line,
@@ -999,12 +1067,13 @@
           spacing: 9pt,
         )
         for c in consequences {
-          list.item(text(font: font-body, size: 11pt)[#c])
+          list.item(font-body(size: 11pt)[#c])
         }
       },
     )
   }))
-})
+  })
+}
 
 // --- Trope (a character trope: bold underlined title + description) ---------
 #let trope(title: "[Character trope]", body) = block(
@@ -1012,7 +1081,7 @@
   width: 100%,
   spacing: 0.7em,
   {
-    block(below: 0.3em, text(font: font-display, weight: w-bold, size: 17pt, fill: dark-brown)[
+    block(below: 0.3em, font-display(weight: w-bold, size: 17pt, fill: dark-brown)[
       #underline(offset: 4pt, stroke: 1.5pt + dark-brown)[#title]
     ])
     body
@@ -1026,12 +1095,12 @@
   fill: rgb("#faf6f2"),
   stroke: 0.8pt + gold-brown,
 ))
-#let _trope-choose-icon = box(baseline: 2pt, box(
+#let _trope-choose-icon() = box(baseline: 2pt, box(
   width: 9pt,
   height: 9pt,
   fill: dark-brown,
   radius: 1.5pt,
-  align(center + horizon, text(font: font-heavy, weight: w-bold, size: 7pt, fill: rgb("#efe8dd"))[?]),
+  align(center + horizon, font-heavy(weight: w-bold, size: 7pt, fill: rgb("#efe8dd"))[?]),
 ))
 // A theme-kit name: a bold word under the yellow tag marker.
 #let _kit-name(body) = tag[#text(weight: w-bold)[#body]]
@@ -1054,18 +1123,19 @@
   kits: (),
   choose: (),
   backpack: (),
-  texture: none,
+  texture: auto,
   width: 268pt,
   pad-x: 15pt,
   pad-top: 19pt,
   pad-bottom: 14pt,
 ) = context {
+  let texture = if texture == auto { litm-assets.get().frames.trope_card } else { texture }
   let inner = width - 2 * pad-x
   let body = {
     set text(size: 11.5pt, fill: ink)
     set par(leading: 0.5em, spacing: 0.62em, justify: false)
-    block(below: 0.62em, text(
-      font: font-display, weight: w-bold, size: 17pt, fill: dark-brown,
+    block(below: 0.62em, font-display(
+      weight: w-bold, size: 17pt, fill: dark-brown,
     )[#title])
     block(desc)
     v(1pt)
@@ -1073,14 +1143,14 @@
       columns: (auto, 1fr),
       column-gutter: 8pt,
       align: horizon,
-      text(font: font-body, weight: w-medium, size: 9pt, fill: dark-brown, tracking: 0.07em)[THEME KITS],
+      font-body(weight: w-medium, size: 9pt, fill: dark-brown, tracking: 0.07em)[THEME KITS],
       line(length: 100%, stroke: 0.6pt + gold-rule.lighten(15%)),
     )
     v(3pt)
     for (name, ref) in kits {
       block(spacing: 0.5em)[#_kit-name(name) #ref]
     }
-    block(above: 0.5em, below: 0.42em)[#_trope-choose-icon #h(3pt) Choose One:]
+    block(above: 0.5em, below: 0.42em)[#_trope-choose-icon() #h(3pt) Choose One:]
     for (name, ref) in choose {
       block(spacing: 0.5em)[#_trope-radio #h(4pt) #_kit-name(name) #ref]
     }
@@ -1142,7 +1212,7 @@
     place(top + left, dx: img-x, dy: 0pt, box(
       width: img-w, height: 792pt,
       fill: panel-taupe.lighten(15%),
-      align(center + horizon, text(font: font-display, size: 10pt, fill: paper)[#upper[Character art]]),
+      align(center + horizon, font-display(size: 10pt, fill: paper)[#upper[Character art]]),
     ))
   }
 
@@ -1158,8 +1228,8 @@
   // category and the rule tucks in just above the card.
   let shadow = rgb("#000000").transparentize(30%)
   let ghost(s, size: 13pt, weight: 400, style: "normal", fill: white) = box(
-    place(dx: 0.9pt, dy: 0.9pt, text(font: font-display, size: size, weight: weight, style: style, fill: shadow)[#s])
-      + text(font: font-display, size: size, weight: weight, style: style, fill: fill)[#s],
+    place(dx: 0.9pt, dy: 0.9pt, font-display(size: size, weight: weight, style: style, fill: shadow)[#s])
+      + font-display(size: size, weight: weight, style: style, fill: fill)[#s],
   )
   let title-x = (if on-left { colL } else { colR }) + pad-x
   place(top + left, dx: title-x, dy: 328pt, ghost(eyebrow, size: 13pt, style: "italic"))
@@ -1185,8 +1255,8 @@
 }
 
 // --- Oracle / data table (taupe header bar + zebra rows, like p.39) ---------
-#let litm-table(columns: 2, aligns: auto, header: (), rows: ()) = {
-  set text(font: font-body, size: 9.5pt, fill: ink)
+#let litm-table(columns: 2, aligns: auto, header: (), rows: ()) = context {
+  set text(font: font-family("body"), size: 9.5pt, fill: ink)
   table(
     columns: columns,
     align: if aligns == auto { left + top } else { aligns },
@@ -1197,8 +1267,7 @@
         none
       }
     },
-    table.header(..header.map(h => text(
-      font: font-display,
+    table.header(..header.map(h => font-display(
       weight: w-extrabold,
       size: 9pt,
       fill: deep-brown,
@@ -1215,7 +1284,7 @@
   stroke: (paint: gold-brown.lighten(35%), thickness: 0.6pt, dash: "dashed"),
   radius: 4pt,
   inset: 6pt,
-  align(center + horizon, text(font: font-display, size: 8pt, fill: gold-brown)[
+  align(center + horizon, font-display(size: 8pt, fill: gold-brown)[
     #upper(label)
   ]),
 )
@@ -1228,12 +1297,15 @@
 #let title-page(
   title: "[Sample Title]",
   subtitle: none,
-  cauldron-logo: none,
-  litm-logo: none,
+  cauldron-logo: auto,
+  litm-logo: auto,
   cauldron-width: 37%,
   litm-width: 59%,
   background: none,
-) = {
+) = context {
+  let branding = litm-assets.get().branding
+  let cauldron-logo = if cauldron-logo == auto { branding.cauldron } else { cauldron-logo }
+  let litm-logo = if litm-logo == auto { branding.litm } else { litm-logo }
   let body = {
     set align(center)
     v(2.6cm)
@@ -1245,13 +1317,13 @@
       _logo-slot("Legend in the Mist wordmark", litm-width)
     }
     v(3.2cm)
-    text(font: font-title, size: 35pt, fill: gold-brown, tracking: 0.02em)[
+    font-title(size: 35pt, fill: gold-brown, tracking: 0.02em)[
       #upper(title)
     ]
     if subtitle != none {
       linebreak()
       v(2pt)
-      text(font: font-title, size: 17.5pt, fill: gold-brown, tracking: 0.06em)[
+      font-title(size: 17.5pt, fill: gold-brown, tracking: 0.06em)[
         #upper(subtitle)
       ]
     }
@@ -1274,13 +1346,19 @@
 #let cover-page(
   title: "[Sample Title]",
   subtitle: none,
-  background: none,
+  background: auto,
   central-art: none,
-  frame: none,
-  cauldron-logo: none,
-  litm-logo: none,
+  frame: auto,
+  cauldron-logo: auto,
+  litm-logo: auto,
   title-fill: panel-light,
-) = page(margin: 0pt, footer: none, fill: deep-brown, {
+) = context {
+  let assets = litm-assets.get()
+  let background = if background == auto { assets.backgrounds.cover } else { background }
+  let frame = if frame == auto { assets.frames.cover } else { frame }
+  let cauldron-logo = if cauldron-logo == auto { assets.branding.cauldron_light } else { cauldron-logo }
+  let litm-logo = if litm-logo == auto { assets.branding.litm_light } else { litm-logo }
+  page(margin: 0pt, footer: none, fill: deep-brown, {
   if background != none {
     place(top + left, _media(background, width: 100%, height: 100%, fit: "cover"))
   }
@@ -1293,7 +1371,7 @@
       height: 11cm,
       stroke: (paint: panel-light, thickness: 0.8pt, dash: "dashed"),
       radius: 6pt,
-      align(center + horizon, text(font: font-display, size: 9pt, fill: panel-light)[
+      align(center + horizon, font-display(size: 9pt, fill: panel-light)[
         #upper[Your cover art]
       ]),
     ))
@@ -1318,16 +1396,17 @@
   // Title + subtitle near the bottom. InDesign "Basics:BASIC TXT - Tmp" recoloured
   // Beige: IM Fell English, 35pt title / 17.5pt subtitle, ALL CAPS, Tracking 50 (0.05em).
   place(top + center, dy: 700pt, align(center, {
-    text(font: font-title, size: 35pt, fill: title-fill, tracking: 0.05em)[#upper(title)]
+    font-title(size: 35pt, fill: title-fill, tracking: 0.05em)[#upper(title)]
     if subtitle != none {
       linebreak()
       v(2pt)
-      text(font: font-title, size: 17.5pt, fill: title-fill, tracking: 0.05em)[
+      font-title(size: 17.5pt, fill: title-fill, tracking: 0.05em)[
         #upper(subtitle)
       ]
     }
   }))
-})
+  })
+}
 
 // --- Chapter opener (full-page art with a blackletter title) ----------------
 // A full-bleed illustration with the chapter title in blackletter at the
@@ -1356,7 +1435,7 @@
       ))
     }))
   } else {
-    place(center, text(font: font-display, size: 11pt, fill: panel-light)[
+    place(center, font-display(size: 11pt, fill: panel-light)[
       #upper[Full-page chapter art]
     ])
   }
@@ -1371,8 +1450,7 @@
     ),
   ))
   // Chapter title, bottom-left in blackletter.
-  place(bottom + left, dx: 41pt, dy: -38pt, text(
-    font: font-blackletter,
+  place(bottom + left, dx: 41pt, dy: -38pt, font-blackletter(
     weight: w-bold,
     size: title-size,
     fill: title-fill,
@@ -1462,6 +1540,10 @@
   focus: center + horizon,
 ) = context {
   assert(preset != none, message: "transition-art requires a transition preset")
+  assert(
+    type(art) in (bytes, path, str),
+    message: "transition-art: art must be bytes, a path, a path string, or a data URI",
+  )
   assert(fit in ("cover", "contain", "stretch"),
     message: "transition-art: fit must be cover, contain, or stretch")
   let canvas = preset.canvas
@@ -1706,14 +1788,20 @@
 // stretched to the measured content height. Pass `inset: 0pt` for a centred
 // section (e.g. a tag list). `side` follows the sidebar's column: the rule sits
 // on the INTERIOR edge (left rule for a right column, right rule for a left one).
-#let sidebar-section(body, inset: 14pt, side: right) = {
+#let sidebar-section(body, inset: 14pt, side: right) = context {
   assert(side in (left, right),
     message: "sidebar-section: side must be left or right")
+  let rule-source = _required-asset(litm-assets.get().rules.sidebar, "sidebar divider")
   block(spacing: 1.5em, width: 100%, layout(size => {
     let bar-col = 4.6pt
     let gutter = calc.max(0pt, inset - bar-col)
     let content = box(width: size.width - bar-col - gutter, body)
-    let rule = image("/assets/icons/sidebar-rule.png", width: bar-col, height: measure(content).height, fit: "stretch")
+    let rule = _media(
+      rule-source,
+      width: bar-col,
+      height: measure(content).height,
+      fit: "stretch",
+    )
     if side == left {
       grid(columns: (1fr, bar-col), column-gutter: gutter, content, rule)
     } else {
@@ -1735,13 +1823,13 @@
   // extra gap between the title and the first body line.
   let note = skew(ay: angle, reflow: true, {
     if title != none {
-      block(below: 0.9em, text(
-        font: font-hand-brush, size: 20pt, fill: dark-red,
+      block(below: 0.9em, font-hand-brush(
+        size: 20pt, fill: dark-red,
       )[#title])
     }
     box(width: width, par(
       leading: 0.46em,
-      text(font: font-hand, size: 15pt, fill: ink, body),
+      font-hand(size: 15pt, fill: ink, body),
     ))
   })
   if side == left { align(right, note) } else { note }
@@ -1758,14 +1846,14 @@
   // normal paragraph spacing. Skewing each item's box separately would add the
   // shear's ~13pt height to every item, inflating the gaps between them.
   skew(ay: angle, reflow: true, box(width: 150pt, {
-    block(below: 0.4em, text(
-      font: font-hand-brush, size: 20pt, fill: dark-red,
+    block(below: 0.4em, font-hand-brush(
+      size: 20pt, fill: dark-red,
     )[#title])
     for it in items.pos() {
       let (icon, name, desc) = it
       block(spacing: 0.75em, par(
         leading: 0.46em,
-        text(font: font-hand, size: 15pt, fill: ink)[
+        font-hand(size: 15pt, fill: ink)[
           #box(skew(ay: -angle, reflow: false, icon))#h(4pt)#text(weight: w-bold)[#name,] #desc
         ],
       ))
@@ -1777,8 +1865,7 @@
 // The title and tags stay upright — only the neighbouring handwritten notes
 // are tilted.
 #let tag-list(title: [Example Tag List], ..tags) = sidebar-section(inset: 0pt, {
-  block(below: 8pt, width: 100%, align(center, text(
-    font: font-display,
+  block(below: 8pt, width: 100%, align(center, font-display(
     weight: w-medium,
     size: 12pt,
     tracking: 0.06em,
@@ -1794,7 +1881,7 @@
 // `positions` are `(x, y)` fractions of the image box; pass your own art and
 // same-length labels/positions to reuse the layout mechanism.
 #let constellation(
-  art: "/assets/constellation.png",
+  art: auto,
   labels: auto,
   positions: (
     (0.321, 0.130), (0.762, 0.171), (0.224, 0.246), (0.484, 0.349),
@@ -1803,6 +1890,11 @@
   ),
   width: 212pt,
 ) = context {
+  let art = if art == auto {
+    _required-asset(litm-assets.get().diagrams.constellation, "constellation diagram")
+  } else {
+    art
+  }
   let labels = if labels == auto { positions.map(_ => [\[tag\]]) } else { labels }
   assert(labels.len() == positions.len(),
     message: "constellation: labels and positions must have the same length")
@@ -1838,20 +1930,31 @@
   roll-header: [Roll d66],
   roll-width: 40pt,
   total-width: 564pt,
-  header-art: "/assets/oracle-header.png",
-  header-aspect: 4498 / 288,
+  header-art: auto,
+  header-aspect: auto,
   row-dark: rgb("#e2d7c6"),
   row-light: rgb("#ebe5db"),
-) = {
+) = context {
+  let header-art = if header-art == auto {
+    _required-asset(litm-assets.get().banners.oracle_header, "oracle header")
+  } else {
+    header-art
+  }
   let dwidths = if widths == auto {
     columns.map(_ => (total-width - roll-width) / columns.len())
   } else { widths }
   let all-widths = (roll-width, ..dwidths)
   let total = all-widths.sum()
+  let header-aspect = if header-aspect == auto {
+    let natural = measure(_media(header-art))
+    natural.width / natural.height
+  } else {
+    header-aspect
+  }
   let header-h = total / header-aspect
-  let hstyle(body) = text(font: font-display, weight: w-extrabold, size: 8pt, fill: dark-brown)[#upper(body)]
+  let hstyle(body) = font-display(weight: w-extrabold, size: 8pt, fill: dark-brown)[#upper(body)]
   block(width: total, breakable: false, {
-    set text(font: font-body, size: 9pt, fill: ink)
+    set text(font: font-family("body"), size: 9pt, fill: ink)
     // Stack so the body abuts the header; the small negative spacing lets the first
     // row sit right under the bar's bottom edge (matching the source) rather than
     // leaving the art's bottom padding as a gap.

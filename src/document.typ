@@ -67,8 +67,7 @@
     width: 100%,
     above: 1.2em,
     below: 22.6pt,
-    text(
-      font: font-blackletter,
+    font-blackletter(
       weight: w-bold,
       size: 55pt,
       fill: deep-brown,
@@ -81,7 +80,7 @@
   // decoration), so `below` is reduced by ~5.4pt to keep the title-to-body
   // advance at the InDesign 18.67pt. `above` = body gap 11.3 + before 5.669.
   show heading.where(level: 2): it => block(above: 15.7pt, below: 5.9pt, {
-    text(font: font-display, weight: w-bold, size: 24pt, fill: dark-red)[
+    font-display(weight: w-bold, size: 24pt, fill: dark-red)[
       #upper(it.body)
     ]
     v(3pt, weak: true)
@@ -111,7 +110,7 @@
   show heading.where(level: 3): it => context {
     let target = h3-rule-len.get()
     block(above: 12.1pt, below: 11.3pt, layout(size => {
-      let title = text(font: font-display, weight: w-extrabold, size: 18pt, fill: dark-red)[#it.body]
+      let title = font-display(weight: w-extrabold, size: 18pt, fill: dark-red)[#it.body]
       // The rule is a FIXED length (`target`), capped to the column so a long
       // title never pushes it off the edge -- matching the source, where the rule
       // is a constant length per page, not a fill-to-edge remainder.
@@ -130,8 +129,7 @@
   show heading.where(level: 4): it => block(
     above: 15.1pt,
     below: 8.5pt,
-    text(
-      font: font-display,
+    font-display(
       weight: w-medium,
       size: 12pt,
       fill: dark-red-soft,
@@ -145,8 +143,7 @@
   show heading.where(level: 5): it => block(
     above: 7.7pt,
     below: 8.5pt,
-    text(
-      font: font-display,
+    font-display(
       style: "italic",
       size: 13pt,
       fill: red,
@@ -175,14 +172,11 @@
   let n = counter(page).get().first()
   let bar = if bar == auto { fill } else { bar }
   let rule-art = litm-assets.get().rules.footer
-  let row = {
-    set text(font: font-display, fill: fill)
-    text(size: 14pt)[#n]
-    h(7.4pt)
-    text(size: 12pt, weight: "bold", fill: bar)[|]
-    h(7.9pt)
-    text(size: 9pt, tracking: 0.1em)[#upper[Legend in the Mist - #litm-running.get()]]
-  }
+  let row = font-display(fill: fill)[#text(size: 14pt)[#n]#h(7.4pt)#text(
+    size: 12pt,
+    weight: "bold",
+    fill: bar,
+  )[|]#h(7.9pt)#text(size: 9pt, tracking: 0.1em)[#upper[Legend in the Mist - #litm-running.get()]]]
   if not rule {
     block(row)
   } else {
@@ -203,14 +197,18 @@
   title: "[Sample Title]",
   running: none,
   assets: portable-assets,
-  paper-image: none,
+  typography: portable-fonts,
+  paper-image: auto,
   paper-fill: paper,
   rule-image: auto,
-  h2-rule-image: none,
+  h2-rule-image: auto,
   body,
 ) = {
+  let typography = validate-fonts(typography)
   let running-title = if running != none { running } else { title }
+  let paper-image = if paper-image == auto { assets.papers.book } else { paper-image }
   let h3-rule-image = if rule-image == auto { assets.rules.heading_h3 } else { rule-image }
+  let h2-rule-image = if h2-rule-image == auto { assets.rules.heading_h2 } else { h2-rule-image }
 
   set document(title: title)
 
@@ -232,7 +230,7 @@
   )
 
   // Body text defaults.
-  set text(font: font-body, size: 11.5pt, fill: ink, lang: "en")
+  set text(font: typography.body, size: 11.5pt, fill: ink, lang: "en")
   // InDesign body: 11.5pt / leading 13 / space before+after 2.835 each. Typst
   // `leading` is the gap ABOVE the cap-height line box (~7.37pt here), not the
   // baseline-to-baseline, so leading = 13 - 7.37 -> 0.49em yields a 13pt advance.
@@ -253,5 +251,6 @@
   litm-paper-image.update(paper-image)
   litm-paper-fill.update(paper-fill)
   litm-assets.update(assets)
+  litm-fonts.update(typography)
   body
 }

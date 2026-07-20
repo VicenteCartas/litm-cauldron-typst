@@ -18,5 +18,25 @@ compiles out of the box. Compile with `--font-path fonts`.
 These are the same open-source families used by the official Cauldron of Mist
 templates, so output matches the books without any paid or proprietary fonts.
 
+## Portable profile
+
+Typst Universe packages may not include font files. The exported
+`portable-fonts` profile therefore maps the same semantic roles to families
+embedded in Typst:
+
+| Role | `full-fonts` | `portable-fonts` |
+| --- | --- | --- |
+| Body | Labrada | Libertinus Serif |
+| Display | Texturina 12pt | New Computer Modern |
+| Blackletter | UnifrakturCook | New Computer Modern |
+| Cover title | IM FELL English | Libertinus Serif |
+| Hand / hand brush | Caveat / Caveat Brush | DejaVu Sans Mono |
+| Note | Kalam | New Computer Modern |
+| Heavy | Roboto | DejaVu Sans Mono |
+
+Portable mode needs no `--font-path`. It preserves readable role distinctions,
+not exact glyph shapes or metrics, so wrapping and pagination can differ from
+the full profile.
+
 > Reserved Font Names (do not rename derivatives to these): `UnifrakturCook`,
 > `IM FELL English Roman`. See the OFL for details.

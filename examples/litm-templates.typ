@@ -18,6 +18,7 @@
   title: "[Sample Title]",
   running: "[Sample Title]",
   assets: full-assets,
+  typography: full-fonts,
   paper-image: image(full-assets.papers.book, width: 100%, height: 100%, fit: "stretch"),
   h2-rule-image: full-assets.rules.heading_h2,
 )
@@ -1649,5 +1650,3 @@ venenatis et est non, eleifend volutpat turpis.]))
 )[
   === Incorporating art
 ]
-
-

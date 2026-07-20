@@ -9,9 +9,10 @@ boundary and migration status.
 
 ## Scope and baseline
 
-The current `src/` modules contain 42 expressions rooted at `/assets/`. Dynamic
-families such as named icons, might variants, card frames, and transition
-presets expand those expressions to **75 distinct runtime files**:
+Before migration, the `src/` modules contained 42 expressions rooted at
+`/assets/`. Dynamic families such as named icons, might variants, card frames,
+and transition presets expanded those expressions to **75 distinct runtime
+files**:
 
 | Module | Literal expressions | Expanded responsibility |
 | --- | ---: | --- |
@@ -20,9 +21,9 @@ presets expand those expressions to **75 distinct runtime files**:
 | `src/blocks.typ` | 36 | Theme, challenge, journey, card, sidebar, oracle, and transition visuals |
 | **Total** | **42** | **75 distinct files** |
 
-The 75-file count is the migration coverage check. Replacing hard-coded paths
-is incomplete until every family below reads from the provider or has an
-intentional asset-free implementation.
+The 75-file count remains the migration coverage baseline. Step 8 moves every
+family below to the provider or an intentional procedural implementation; the
+package source now contains zero hard-coded `/assets/` loads.
 
 This runtime count excludes:
 
@@ -48,8 +49,8 @@ Both providers implement the same nested record:
   resolved `path` back into a string.
 - Ordinary public media parameters share the same rule through the internal
   `asset-media` normalizer. Prebuilt content controls its own dimensions; paths
-  and clone-local strings receive component sizing. `transition-art` remains
-  the Step 6 exception because it serializes SVG references itself.
+  and clone-local strings receive component sizing. `transition-art` accepts
+  paths, strings, bytes, and data URIs through its SVG embedding path.
 - Explicit function arguments override the provider. Existing author-supplied
   art remains an argument, not mutable global state.
 - Missing optional branding or illustration renders a labelled or procedural
@@ -319,15 +320,15 @@ The complete schema now lives in `src/assets.typ`:
 - The clone starter and showcase import `full-assets` explicitly, so the shared
   package default remains portable without weakening the local workflow.
 
-The first four consumer expressions have migrated to provider keys:
+Step 3 initially migrated four consumer expressions to provider keys:
 
 - `rules.footer`
 - `rules.heading_h3`
 - `icons.weakness_chevron`
 - `frames.narration`
 
-The consumer-module hard-coded literal count is therefore 38, down from 42.
-The remaining migrations are tracked under Step 8 of the main plan.
+Step 8 migrates the remaining 38 expressions. The consumer-module hard-coded
+literal count is now zero.
 
 ## Step 5 media compatibility
 
@@ -396,3 +397,57 @@ Validation covers all 91 files as XML, a one-to-one provider/path comparison,
 a deterministic regeneration check, a complete two-page Typst contact-sheet
 render from a copied package, and live package use of the footer/H3 rule,
 weakness chevron, narration frame, and a transition mask.
+
+## Step 8 component migration
+
+All package-source asset loads now resolve through `litm-assets`. This includes
+named and specialized icons, might glyphs, theme/story frames, action banners,
+challenge rules, Journey/vignette papers, sidebar rules, constellation/oracle
+defaults, and reusable title/cover visuals. `litm-book` selects provider book
+paper plus H2/H3 rules by default; explicit `none` retains procedural fallbacks.
+
+User illustrations remain explicit inputs. `chapter`, `cover-page`,
+`trope-page`, and `journey` show labelled placeholders when art is omitted;
+`transition-art`, which requires art, rejects unsupported values at its public
+boundary with an actionable message. Missing required provider roles likewise
+identify the absent semantic asset.
+
+Verification compiled every callable exported by `lib.typ` from a copied
+portable package (five flow pages and eight page-constructor pages), confirmed
+an import-only document has no eager font warning, built the full starter to one
+page, and kept the full 41-page showcase pixel-identical to the Step 7
+checkpoint.
+
+## Step 9 portable typography
+
+`src/fonts.typ` defines two shape-identical role profiles. `portable-fonts` uses
+only Typst-embedded families: Libertinus Serif for body/title, New Computer
+Modern for display/blackletter/note, and DejaVu Sans Mono for handwritten/heavy
+roles. `full-fonts` retains Labrada, Texturina 12pt, UnifrakturCook, IM FELL
+English, Caveat, Caveat Brush, Kalam, and Roboto.
+
+`litm-book` defaults to `portable-fonts` and publishes the selected profile to
+contextual role wrappers used by every component. The clone starter and full
+showcase select `full-fonts` explicitly. Custom `entry-title` and `dropcap`
+family overrides remain supported.
+
+An exhaustive copied-package smoke compiled every exported callable with
+`--ignore-system-fonts`, no font path, and no unknown-family warnings (six flow
+pages and eight constructor pages). Portable metrics intentionally differ from
+the preferred faces. With `--font-path fonts`, the clone starter remains one
+page and the full showcase remains 41 pages, pixel-identical to checkpoint
+`29418fa`.
+
+## Step 10 full-fidelity verification
+
+The clone workflow passes its complete local preflight against the pinned
+Python dependencies, 45-page v4 PDF signature, and required linked resources.
+`assets/full.typ` contains 95 unique resolved paths, every target exists, and a
+copied-project contact sheet renders all 95 media values across two pages.
+
+With system fonts disabled and only `--font-path fonts`, the clone starter
+compiles to one page and the full showcase compiles to 41 pages without
+warnings. The showcase PDF contains only the preferred font families, with no
+portable fallback families. Rendering every page and comparing pixel hashes to
+checkpoint `29418fa` reports zero changed pages. This all-page comparison
+subsumes the representative-page checks performed after each shared migration.
