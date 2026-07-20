@@ -134,9 +134,10 @@ litm-book(
 )
 ```
 
-- `assets: portable-assets` is the asset-free default. After running setup,
-  import `assets/full.typ` and pass `assets: full-assets` to select the locally
-  generated full-fidelity visuals.
+- `assets: portable-assets` is the redistributable default, backed by original
+  package-owned SVG substitutes. After running setup, import `assets/full.typ`
+  and pass `assets: full-assets` to select locally generated full-fidelity
+  visuals.
 - `paper-image` accepts a resolved path, clone-local path string, or prebuilt
   content. If omitted, `paper-fill` is used.
 - `rule-image: auto` uses the selected provider's H3 rule. Pass `none` for the
@@ -276,7 +277,7 @@ remaining area. Pass `transition-art(...)` for source-style dissolves.
 ```typ
 #art-page(
   art: transition-art(
-    "/assets/my-art.png",
+    path("assets/my-art.png"),
     preset: art-transitions.side_standard,
   ),
   side: left,
@@ -322,14 +323,10 @@ Creates the Journey banner/stat page.
   title: [Across the Ash Fields],
   description: [The road passes through an old battlefield.],
   art: transition-art(
-    "/assets/my-landscape.png",
+    path("assets/my-landscape.png"),
     preset: art-transitions.journey,
   ),
-  paper-image: image(
-    "/assets/journey-paper.jpg",
-    width: 100%,
-    height: 100%,
-  ),
+  paper-image: path("assets/journey-paper.jpg"),
   tags: ([ash storms], [buried relics]),
   consequences: ([Lose the road], [Wake the dead]),
 )
@@ -358,7 +355,7 @@ Tiles Journey vignette cards in a two-column page.
 ```typ
 #vignette-page(
   cards,
-  paper-image: image("/assets/journey-paper.jpg"),
+  paper-image: path("assets/journey-paper.jpg"),
 )
 ```
 
@@ -376,7 +373,7 @@ Creates the full-page trope layout with one art region and three trope cards.
 #trope-page(
   category: [Wanderers],
   art: transition-art(
-    "/assets/my-character.png",
+    path("assets/my-character.png"),
     preset: art-transitions.trope,
   ),
   art-side: left,
@@ -400,14 +397,14 @@ trope-page(
 
 ### `transition-art`
 
-Applies an extracted transition mask to ordinary art at compile time. In the
-current clone workflow, `art` is a path string because it is embedded into a
-generated SVG. Unlike other media APIs, it does not yet accept a Typst 0.15
-`path` across a package boundary; that serializer is the next migration step.
+Applies a provider-selected transition mask to ordinary art at compile time.
+`art` accepts a resolved path, clone-local path string, raw image bytes, or an
+already encoded image data URI. Paths and bytes are embedded into the generated
+SVG through the MIT-licensed `@preview/based:0.2.0` encoder.
 
 ```typ
 #let transitioned = transition-art(
-  "/assets/my-art.png",
+  path("assets/my-art.png"),
   preset: art-transitions.side_standard,
   fit: "cover",
   focus: center + horizon,
@@ -429,6 +426,9 @@ transition-art(
 - `preset` is required.
 - `fit` is `"cover"`, `"contain"`, or `"stretch"`.
 - `background` accepts a path or prebuilt content.
+- Preset geometry is shared. Masks and bands come from the selected asset
+  provider; a custom preset may override either with a `source` or legacy
+  `path` field.
 
 Available `art-transitions` presets:
 
@@ -1299,11 +1299,11 @@ Available namespaces:
 - `weights`: regular through black.
 - `spacing`: `xs`, `sm`, `md`, `lg`, and `xl`.
 
-`portable-assets` is the public asset-free provider record. It currently
-supplies procedural fallbacks for the migrated footer, H3 rule, weakness
-chevron, and narration frame; remaining keys are populated incrementally as
-part of the Universe migration. `assets/full.typ` is project-owned generated
-source rather than part of the stable package facade.
+`portable-assets` is the public redistributable provider record. Its 91
+non-branding values are package-owned original SVG substitutes; the four
+official wordmark slots remain `none`. Components are being moved to these
+values incrementally as part of the Universe migration. `assets/full.typ` is
+project-owned generated source rather than part of the stable package facade.
 
 `colors.theme(kind)` returns the accent for `"origin"`, `"adventure"`, or
 `"greatness"` and rejects other values.

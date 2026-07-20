@@ -1390,9 +1390,54 @@
   .replace("<", "&lt;")
   .replace(">", "&gt;")
 
-#let _transition-path(value) = {
-  let path = str(value)
-  _transition-xml(if path.starts-with("/") { ".." + path } else { path })
+#let _transition-mime(data, label) = {
+  if (data.len() >= 8
+      and data.at(0) == 0x89
+      and data.at(1) == 0x50
+      and data.at(2) == 0x4e
+      and data.at(3) == 0x47) {
+    "image/png"
+  } else if (data.len() >= 3
+      and data.at(0) == 0xff
+      and data.at(1) == 0xd8
+      and data.at(2) == 0xff) {
+    "image/jpeg"
+  } else if (data.len() >= 6
+      and data.at(0) == 0x47
+      and data.at(1) == 0x49
+      and data.at(2) == 0x46) {
+    "image/gif"
+  } else if (data.len() >= 12
+      and data.at(0) == 0x52
+      and data.at(1) == 0x49
+      and data.at(2) == 0x46
+      and data.at(3) == 0x46
+      and data.at(8) == 0x57
+      and data.at(9) == 0x45
+      and data.at(10) == 0x42
+      and data.at(11) == 0x50) {
+    "image/webp"
+  } else if data.len() >= 1 and data.at(0) == 0x3c {
+    "image/svg+xml"
+  } else {
+    panic(label + " must be a PNG, JPEG, GIF, WebP, or uncompressed SVG image")
+  }
+}
+
+#let _transition-data-uri(value, label) = {
+  import "@preview/based:0.2.0": base64
+  if type(value) == str and value.starts-with("data:") {
+    _transition-xml(value)
+  } else {
+    let kind = type(value)
+    assert(
+      kind in (bytes, path, str),
+      message: label + " must be bytes, a path, a path string, or a data URI",
+    )
+    let data = if kind == bytes { value } else { read(value, encoding: none) }
+    let mime = _transition-mime(data, label)
+    "data:" + mime + ";base64," + base64.encode(data)
+  }
 }
 
 #let _transition-num(value) = str(if type(value) == length { value / 1pt } else { value })
@@ -1415,31 +1460,53 @@
   background: none,
   fit: "cover",
   focus: center + horizon,
-) = {
+) = context {
   assert(preset != none, message: "transition-art requires a transition preset")
   assert(fit in ("cover", "contain", "stretch"),
     message: "transition-art: fit must be cover, contain, or stretch")
   let canvas = preset.canvas
   let art-box = preset.art
+  let asset-key = preset.at("asset", default: none)
+  let provider-media = if asset-key == none {
+    (mask: none, band: none)
+  } else {
+    litm-assets.get().transitions.at(asset-key)
+  }
   let mask = preset.at("mask", default: none)
   let band = preset.at("band", default: none)
+  let mask-source = if mask == none {
+    none
+  } else {
+    mask.at("source", default: mask.at(
+      "path",
+      default: provider-media.at("mask", default: none),
+    ))
+  }
+  let band-source = if band == none {
+    none
+  } else {
+    band.at("source", default: band.at(
+      "path",
+      default: provider-media.at("band", default: none),
+    ))
+  }
   let underlay = preset.at("underlay", default: none)
   let width = canvas.width
   let height = canvas.height
   let preserve = if fit == "stretch" { "none" } else {
     _transition-anchor(focus) + if fit == "contain" { " meet" } else { " slice" }
   }
-  let mask-def = if mask == none { "" } else {
+  let mask-def = if mask-source == none { "" } else {
     (
       "<mask id=\"art-mask\" maskUnits=\"userSpaceOnUse\" x=\"0\" y=\"0\" width=\"",
       _transition-num(width), "\" height=\"", _transition-num(height), "\">",
-      "<image href=\"", _transition-path(mask.path), "\" x=\"", _transition-num(mask.x),
+      "<image href=\"", _transition-data-uri(mask-source, "transition mask"), "\" x=\"", _transition-num(mask.x),
       "\" y=\"", _transition-num(mask.y), "\" width=\"", _transition-num(mask.width),
       "\" height=\"", _transition-num(mask.height), "\" preserveAspectRatio=\"none\"/>",
       "</mask>",
     ).join("")
   }
-  let mask-attr = if mask == none { "" } else { " mask=\"url(#art-mask)\"" }
+  let mask-attr = if mask-source == none { "" } else { " mask=\"url(#art-mask)\"" }
   let underlay-svg = if underlay == none { "" } else {
     (
       "<rect x=\"", _transition-num(underlay.x), "\" y=\"", _transition-num(underlay.y),
@@ -1447,9 +1514,9 @@
       "\" fill=\"", _transition-xml(underlay.fill), "\"/>",
     ).join("")
   }
-  let band-svg = if band == none { "" } else {
+  let band-svg = if band-source == none { "" } else {
     (
-      "<image href=\"", _transition-path(band.path), "\" x=\"", _transition-num(band.x),
+      "<image href=\"", _transition-data-uri(band-source, "transition band"), "\" x=\"", _transition-num(band.x),
       "\" y=\"", _transition-num(band.y), "\" width=\"", _transition-num(band.width),
       "\" height=\"", _transition-num(band.height), "\" preserveAspectRatio=\"none\"/>",
     ).join("")
@@ -1458,7 +1525,7 @@
     "<svg xmlns=\"http://www.w3.org/2000/svg\" width=\"", _transition-num(width),
     "\" height=\"", _transition-num(height), "\" viewBox=\"0 0 ", _transition-num(width),
     " ", _transition-num(height), "\"><defs>", mask-def, "</defs>", underlay-svg,
-    "<image href=\"", _transition-path(art), "\" x=\"", _transition-num(art-box.x),
+    "<image href=\"", _transition-data-uri(art, "transition art"), "\" x=\"", _transition-num(art-box.x),
     "\" y=\"", _transition-num(art-box.y), "\" width=\"", _transition-num(art-box.width),
     "\" height=\"", _transition-num(art-box.height), "\" preserveAspectRatio=\"", preserve,
     "\"", mask-attr, "/>", band-svg, "</svg>",
@@ -1475,61 +1542,72 @@
 // Presets carry source geometry only. Their art remains a normal replaceable image.
 #let art-transitions = (
   opener_thaumaturge: (
+    asset: "opener_thaumaturge",
     canvas: (width: 612pt, height: 660pt),
     art: (x: 0pt, y: 0pt, width: 612pt, height: 499.18pt),
-    mask: (path: "/assets/transitions/opener-thaumaturge-final-mask.png", x: 0pt, y: 0pt, width: 612pt, height: 660pt),
+    mask: (x: 0pt, y: 0pt, width: 612pt, height: 660pt),
   ),
   trope: (
+    asset: "trope",
     canvas: (width: 471.93pt, height: 792pt),
     art: (x: 0pt, y: 0pt, width: 415.20pt, height: 792pt),
-    mask: (path: "/assets/transitions/trope-final-mask.png", x: 0pt, y: 0pt, width: 471.93pt, height: 792pt),
+    mask: (x: 0pt, y: 0pt, width: 471.93pt, height: 792pt),
   ),
   side_standard: (
+    asset: "side_standard",
     canvas: (width: 374.45pt, height: 792pt),
     art: (x: -1pt, y: -1.06pt, width: 262.98pt, height: 794.08pt),
-    mask: (path: "/assets/transitions/side-standard-final-mask.png", x: 0pt, y: 0pt, width: 374.45pt, height: 792pt),
+    mask: (x: 0pt, y: 0pt, width: 374.45pt, height: 792pt),
   ),
   side_shifted: (
+    asset: "side_shifted",
     canvas: (width: 387.45pt, height: 792pt),
     art: (x: 0pt, y: 0pt, width: 261.97pt, height: 792pt),
-    mask: (path: "/assets/transitions/side-shifted-final-mask.png", x: 0pt, y: 0pt, width: 387.45pt, height: 792pt),
+    mask: (x: 0pt, y: 0pt, width: 387.45pt, height: 792pt),
   ),
   side_left: (
+    asset: "side_left",
     canvas: (width: 374.45pt, height: 792pt),
     art: (x: 0pt, y: 0pt, width: 261.82pt, height: 792pt),
-    mask: (path: "/assets/transitions/side-left-final-mask.png", x: 0pt, y: 0pt, width: 374.45pt, height: 792pt),
+    mask: (x: 0pt, y: 0pt, width: 374.45pt, height: 792pt),
   ),
   side_dark: (
+    asset: "side_dark",
     canvas: (width: 382.82pt, height: 792pt),
     art: (x: 0pt, y: 0pt, width: 250.33pt, height: 792pt),
-    mask: (path: "/assets/transitions/side-dark-final-mask.png", x: 0pt, y: 0pt, width: 382.82pt, height: 792pt),
+    mask: (x: 0pt, y: 0pt, width: 382.82pt, height: 792pt),
   ),
   journey: (
+    asset: "journey",
     canvas: (width: 612pt, height: 535pt),
     art: (x: 0pt, y: 0pt, width: 612pt, height: 528.56pt),
-    mask: (path: "/assets/transitions/journey-final-mask.png", x: 0pt, y: 0pt, width: 612pt, height: 535pt),
+    mask: (x: 0pt, y: 0pt, width: 612pt, height: 535pt),
   ),
   opener_ritual: (
+    asset: "opener_ritual",
     canvas: (width: 612pt, height: 660pt),
     art: (x: 0pt, y: 0pt, width: 612pt, height: 522.74pt),
-    mask: (path: "/assets/transitions/opener-ritual-final-mask.png", x: 0pt, y: 0pt, width: 612pt, height: 660pt),
+    mask: (x: 0pt, y: 0pt, width: 612pt, height: 660pt),
   ),
   location: (
+    asset: "location",
     canvas: (width: 612pt, height: 560pt),
     art: (x: 0pt, y: 0pt, width: 612pt, height: 395.74pt),
     underlay: (fill: "#000000", x: 0pt, y: 0pt, width: 612pt, height: 431.7pt),
-    mask: (path: "/assets/transitions/location-art-mask.png", x: 0pt, y: 0pt, width: 612pt, height: 560pt),
-    band: (path: "/assets/transitions/location-band.png", x: 0pt, y: 315.29pt, width: 612pt, height: 234.82pt),
+    mask: (x: 0pt, y: 0pt, width: 612pt, height: 560pt),
+    band: (x: 0pt, y: 315.29pt, width: 612pt, height: 234.82pt),
   ),
   incorporating_left: (
+    asset: "incorporating_left",
     canvas: (width: 473.39pt, height: 792pt),
     art: (x: 139.40pt, y: 0pt, width: 335.13pt, height: 792pt),
-    mask: (path: "/assets/transitions/incorporating-left-final-mask.png", x: 0pt, y: 0pt, width: 473.39pt, height: 792pt),
+    mask: (x: 0pt, y: 0pt, width: 473.39pt, height: 792pt),
   ),
   incorporating_top: (
+    asset: "incorporating_top",
     canvas: (width: 612pt, height: 545pt),
     art: (x: 0pt, y: 0pt, width: 612pt, height: 397.13pt),
-    mask: (path: "/assets/transitions/incorporating-top-final-mask.png", x: 0pt, y: 0pt, width: 612pt, height: 545pt),
+    mask: (x: 0pt, y: 0pt, width: 612pt, height: 545pt),
   ),
 )
 

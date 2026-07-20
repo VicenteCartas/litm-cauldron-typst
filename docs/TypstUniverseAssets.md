@@ -4,8 +4,8 @@ This document inventories the visual assets used by the Typst implementation
 and defines the stable keys that the portable and full-fidelity asset providers
 will share.
 
-It is an architectural contract, not an implementation. No runtime behavior
-changes until the provider is introduced in the next migration step.
+It began as an architectural contract and now records the implemented provider
+boundary and migration status.
 
 ## Scope and baseline
 
@@ -311,7 +311,8 @@ not new public configuration concepts.
 
 The complete schema now lives in `src/assets.typ`:
 
-- `portable-assets` is public and contains no project or licensed asset paths.
+- `portable-assets` is public and maps all 91 non-branding roles to original,
+  package-owned SVG paths. The four official wordmark roles remain `none`.
 - `litm-book` defaults to `portable-assets`.
 - Setup writes the shape-identical project-owned `assets/full.typ`, using
   resolved paths for all 95 full-fidelity files.
@@ -350,5 +351,48 @@ image aspect is part of length calculation. Existing manual crop branches for
 `journey`, `trope-page`, `chapter`, and `art-page` retain explicit content/path
 handling. Unsupported values fail with an actionable shared error.
 
-`transition-art` remains the only known path-incompatible public media surface:
-its SVG serializer calls `str(path)`. That is the controlling Step 6 change.
+## Step 6 transition media
+
+Transition presets now contain only source geometry plus a provider asset key.
+The selected provider supplies mask and optional band media; custom presets can
+override those values with `source` (or the legacy `path` field).
+
+`transition-art` accepts resolved paths, clone-local strings, raw image bytes,
+and image data URIs. It reads path values without losing their project/package
+identity and embeds all images into the generated SVG as data URIs through the
+small MIT-licensed `@preview/based:0.2.0` plugin. A pure Typst encoder was
+rejected after benchmarking: it took about 17 seconds for a 2 MB scene, while
+the plugin took about 0.66 seconds. The complete 41-page showcase, containing
+12 transition calls, compiles in about 1.5 seconds on the development machine.
+
+Verified combinations:
+
+- Project-owned art with a package-owned SVG mask.
+- Project-owned art with a project-owned full PNG mask.
+- Full provider masks/band across all 12 showcase transitions.
+- Pixel-identical 41-page output compared with the pre-refactor checkpoint.
+
+## Step 7 portable visual catalog
+
+`scripts/build-portable-assets.py` deterministically generates 91 SVG files
+under `assets/portable/`, one for every non-branding provider value. The files
+are committed because Universe cannot run a setup hook. `--check` verifies that
+the committed catalog matches the generator.
+
+The catalog includes generic papers, rules, icons, card frames, banners,
+flourishes, a constellation diagram, 11 transition masks, the location band,
+and two abstract backgrounds. Transition SVG view boxes use the exact canvas
+dimensions declared by `art-transitions`. Existing labelled component
+placeholders cover user-supplied illustration slots, so no sample illustration
+is bundled.
+
+All drawings originate from geometric primitives in the generator. It does not
+read or derive from the full-fidelity files. Official wordmarks, illustrations,
+distinctive botanical decoration, and source torn-paper contours remain absent.
+The generator and SVGs are covered by the repository MIT license, documented
+in `assets/portable/README.md` and in each SVG's metadata.
+
+Validation covers all 91 files as XML, a one-to-one provider/path comparison,
+a deterministic regeneration check, a complete two-page Typst contact-sheet
+render from a copied package, and live package use of the footer/H3 rule,
+weakness chevron, narration frame, and a transition mask.

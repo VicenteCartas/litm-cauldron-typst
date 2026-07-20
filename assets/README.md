@@ -1,14 +1,31 @@
 # Assets
 
-This template reproduces the official **Cauldron of Mist** / *Legend in the Mist*
-layout by using the program's **free creator assets**. Those files are
-copyrighted by Son of Oak Game Studio, so they are **not** committed to this
-repository.
+This folder contains two deliberately separate asset sets:
 
-The repository ships none of those files. Setup creates four kinds of output:
-raw **drop-in art**, art **extracted** from the PDF/linked sources, reusable
-**transition masks**, and **decorations**. Everything in this folder except this
-`README.md` is git-ignored, so generated copyrighted material is never committed.
+- `portable/` contains original SVG substitutes distributed under the
+  repository's MIT license. They provide a legally redistributable visual
+  baseline without using official artwork.
+- The remaining files are generated locally from licensed **Cauldron of Mist**
+  / *Legend in the Mist* creator resources. Those source assets are copyrighted
+  by Son of Oak Game Studio and are not committed to this repository.
+
+Local setup creates raw **drop-in art**, art **extracted** from the PDF/linked
+sources, reusable **transition masks**, and **decorations**. These outputs remain
+git-ignored; only this documentation and `portable/` are tracked.
+
+## Portable visuals (included)
+
+The portable provider maps 91 non-branding roles to original SVGs under
+`assets/portable/`. Official wordmarks remain unset, and author illustrations
+remain explicit inputs. Rebuild or verify the catalog with no third-party
+Python dependencies:
+
+```sh
+python scripts/build-portable-assets.py
+python scripts/build-portable-assets.py --check
+```
+
+See [`portable/README.md`](portable/README.md) for provenance and licensing.
 
 ## Quickest path: one command
 

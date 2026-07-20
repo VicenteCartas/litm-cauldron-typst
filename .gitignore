@@ -32,6 +32,8 @@ output/
 # copyrighted, so they are NOT committed. See assets/README.md.
 assets/*
 !assets/README.md
+!assets/portable/
+!assets/portable/**
 
 # Temporary editor / patch files
 *.tmp

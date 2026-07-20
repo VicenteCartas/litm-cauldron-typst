@@ -174,7 +174,7 @@ and a #status(tier: 3)[bleeding] status.
 - `#vignette-card(name: …, threat: …, consequences: (…))` — torn-paper Journey vignette card.
 - `#vignette-page(cards, paper-image: …)` — 2×3 grid of vignette cards on the dark Journey parchment.
 - `#title-page(title: …, subtitle: …, cauldron-logo: …, litm-logo: …)` — the Cauldron of Mist front-matter page (logo slots + gold title/subtitle).
-- `#transition-art("/assets/my-art.png", preset: art-transitions.side_standard)` — applies a reusable source transition to ordinary user art at compile time.
+- `#transition-art(path("assets/my-art.png"), preset: art-transitions.side_standard)` — applies a reusable source transition to ordinary user art at compile time.
 - `#art-page(art: …, side: top|bottom|left|right, amount: …)` — a bleeding, edge-faded illustration on one edge with the text flowing in the rest (openers, themebook side-art, incorporating-art).
 
 See [`examples/litm-templates.typ`](examples/litm-templates.typ) for the complete
@@ -183,12 +183,17 @@ for a clean starting point.
 
 ### Assets (parchment & art)
 
-To match the books exactly, the template uses official **Cauldron of Mist**
-creator assets. They remain copyrighted and are **not** included here. Put the
-original files in your private resource directory; never copy them directly into
-Git. [`scripts/setup-assets.py`](scripts/setup-assets.py) copies, extracts, and
-derives the required git-ignored `assets/` outputs. See
-[`assets/README.md`](assets/README.md) for the complete input/output catalog.
+The default `portable-assets` provider contains 91 original SVG substitutes for
+papers, rules, icons, frames, banners, flourishes, diagrams, transitions, and
+abstract backgrounds. They are included under the repository's MIT license;
+official wordmarks and sample illustrations are intentionally absent.
+
+To match the books exactly, use licensed **Cauldron of Mist** creator assets.
+Put the original files in your private resource directory; never copy them
+directly into Git. [`scripts/setup-assets.py`](scripts/setup-assets.py) copies,
+extracts, and derives the required git-ignored outputs, then writes the
+`full-assets` provider. See [`assets/README.md`](assets/README.md) for both asset
+sets and the complete local input/output catalog.
 
 Then point the background at the parchment:
 
@@ -199,9 +204,9 @@ Then point the background at the parchment:
 )
 ```
 
-The full showcase and any component that references official images require the
-generated assets. Run setup first; then replace sample art paths with artwork you
-have the right to use.
+The full showcase explicitly selects `full-assets` and therefore requires local
+setup. The portable starter uses the included substitutes; supply artwork you
+have the right to use wherever a page calls for an illustration.
 
 ### Generating the assets from your reference material
 
@@ -249,7 +254,7 @@ fade, or preprocessing.
 
 ```typ
 #let art = transition-art(
-  "/assets/my-art.png",
+  path("assets/my-art.png"),
   preset: art-transitions.side_standard,
 )
 
@@ -259,10 +264,16 @@ fade, or preprocessing.
 ```
 
 At compile time, `transition-art` creates an SVG composition that fits the raw
-art into the preset's source rectangle, applies the preset's grayscale mask to
+art into the preset's source rectangle, embeds project/package image bytes,
+applies the selected provider's grayscale mask to
 its alpha, and composes any preset underlay or colored band. The actual page parchment remains
 behind the transparent result, so a paper-coloured rectangle cannot leave a
 straight edge.
+
+The first transition use downloads the small MIT-licensed
+[`based`](https://typst.app/universe/package/based/) package, which provides the
+plugin-backed base64 encoder used to embed image bytes efficiently. Typst caches
+that dependency for later offline builds.
 
 The included presets cover every transition layout in pages 1–41:
 `opener_thaumaturge`, `trope`, `side_standard`, `side_shifted`, `side_left`,
@@ -290,15 +301,16 @@ under the SIL Open Font License 1.1, and that license is shipped with them:
 
 ## What is *not* included
 
-This repository contains only the template code and open-source fonts. It does
-**not** include the official Cauldron of Mist artwork, logos, paper textures, or
-any copyrighted game text. Supply your own art (the template references images by
-path, e.g. via `art-page` and `paper-image`) and follow the community-content
-program's terms when you publish.
+This repository contains the template code, original portable SVG substitutes,
+and open-source fonts. It does **not** include official Cauldron of Mist artwork,
+logos, paper textures, or copyrighted game text. Supply your own art (the
+template accepts resolved paths through APIs such as `art-page` and
+`paper-image`) and follow the community-content program's terms when you
+publish.
 
 ## License & attribution
 
-- Original source code and documentation: [MIT](LICENSE).
+- Original source code, documentation, and portable SVG substitutes: [MIT](LICENSE).
 - Bundled fonts: [SIL OFL 1.1](fonts/OFL.txt).
 
 *Legend in the Mist* and its logo are trademarks of Son of Oak Game Studio LLC.

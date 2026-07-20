@@ -25,13 +25,12 @@ separate implementation.
 - Package code cannot construct paths into the user's project. With Typst 0.15
   or newer, the project can create a resolved `path(...)` and pass it into the
   package. Passing prebuilt image content also works.
-- The current `transition-art` implementation does not accept Typst 0.15 path
-  values because it calls `str(path)`. It must preserve or embed resolved data.
+- `transition-art` accepts Typst 0.15 project paths by reading and embedding
+  their bytes through the `@preview/based:0.2.0` encoder.
 - Published package versions are effectively immutable. Fixes require a new
   semantic version.
-- The current source has 42 hard-coded `/assets/...` literals. Importing the
-  assetless package works, but `litm-book` and several public components fail
-  when they try to load missing assets.
+- The original source had 42 hard-coded `/assets/...` literals. Four migrated
+  in Step 3; the remaining 38 component migrations are tracked in Step 8.
 - Portable SVGs must be original substitutes. Tracing or simplifying official
   artwork may still create a derivative work and does not establish permission
   to redistribute it.
@@ -99,24 +98,25 @@ calls.
 
 ### 6. Refactor `transition-art`
 
-- [ ] Remove the `str(path)` conversion.
-- [ ] Read and embed resolved art and mask bytes in the generated SVG, or use
-  another package-safe representation.
-- [ ] Separate transition geometry from provider-supplied masks and bands.
-- [ ] Test project-owned art with package-owned portable masks.
-- [ ] Test project-owned art with project-owned full masks.
+- [x] Remove the `str(path)` conversion.
+- [x] Read and embed resolved art and mask bytes in the generated SVG, using
+  the plugin-backed `@preview/based:0.2.0` encoder rather than an impractical
+  pure-Typst byte loop.
+- [x] Separate transition geometry from provider-supplied masks and bands.
+- [x] Test project-owned art with a package-owned portable SVG mask.
+- [x] Test project-owned art with a project-owned full PNG mask.
 
 ### 7. Create original portable visuals
 
-- [ ] Heading brushes and footer rule.
-- [ ] Weakness chevron and limit shield.
-- [ ] Might glyphs and success/consequence markers.
-- [ ] Sidebar divider and section separators.
-- [ ] Narration and card frames.
-- [ ] Original transition masks with the same canvas geometry as the full
+- [x] Heading brushes and footer rule.
+- [x] Weakness chevron and limit shield.
+- [x] Might glyphs and success/consequence markers.
+- [x] Sidebar divider and section separators.
+- [x] Narration and card frames.
+- [x] Original transition masks with the same canvas geometry as the full
   presets.
-- [ ] Generic paper treatment and art placeholders where needed.
-- [ ] Document that these files are original portable substitutes covered by
+- [x] Generic paper treatment and art placeholders where needed.
+- [x] Document that these files are original portable substitutes covered by
   the repository license.
 
 Do not recreate official logos, illustrations, distinctive botanical
@@ -222,9 +222,5 @@ Complete a small end-to-end slice before drawing the full portable asset set:
 4. Generate an initial `full-assets` provider.
 5. Prove assetless package compilation and the unchanged 41-page showcase.
 
-Do not proceed to bulk SVG creation until this milestone validates the provider
-boundary and migration path.
-
-Current status: items 1, 3, 4, and 5 are complete for the first four migrated
-roles. Item 2 begins in Step 7, after the package-safe media path work in Steps
-5 and 6.
+The milestone is complete. The four initial roles compile through a copied
+package, and Step 7 expands the same provider boundary to 91 original SVGs.

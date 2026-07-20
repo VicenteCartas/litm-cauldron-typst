@@ -100,7 +100,7 @@
 // is where the text starts (505pt lands the centred title over the fade). The drop-cap
 // "Highlight" lede owns its spacing.
 #art-page(
-  art: transition-art("/assets/Thaumaturge scene.png", preset: art-transitions.opener_thaumaturge),
+  art: transition-art(path("/assets/Thaumaturge scene.png"), preset: art-transitions.opener_thaumaturge),
   side: top,
   amount: 505pt,
 )[
@@ -222,7 +222,7 @@
 
 #trope-page(
   category: [\[Trope Category\]],
-  art: transition-art("/assets/Character - Blacksmith 9_16.png", preset: art-transitions.trope),
+  art: transition-art(path("/assets/Character - Blacksmith 9_16.png"), preset: art-transitions.trope),
   art-side: left,
   tropes: (_sample-trope, _sample-trope, _sample-trope),
 )
@@ -233,7 +233,7 @@
 // beside it. `might` ("origin" | "adventure" | "greatness" | "variable") drives
 // the accent colour, the badge glyph, and the name-border flourish.
 #art-page(
-  art: transition-art("/assets/Origin scene.png", preset: art-transitions.side_standard),
+  art: transition-art(path("/assets/Origin scene.png"), preset: art-transitions.side_standard),
   side: left,
   amount: 214pt,
   h3-rule: 94pt,
@@ -377,16 +377,16 @@
 ]
 
 // Reference 10-11: Adventure Might.
-#_themebook-page("adventure", transition-art("/assets/Adventure scene.png", preset: art-transitions.side_standard), [\[Description of Themebook\] #lorem(64)])
+#_themebook-page("adventure", transition-art(path("/assets/Adventure scene.png"), preset: art-transitions.side_standard), [\[Description of Themebook\] #lorem(64)])
 #_kit-page(range(6).map(_ => "adventure"))
 
 // Reference 12-13: Greatness Might.
-#_themebook-page("greatness", transition-art("/assets/Greatness scene.png", preset: art-transitions.side_shifted), [\[Description of Themebook\] #lorem(64)])
+#_themebook-page("greatness", transition-art(path("/assets/Greatness scene.png"), preset: art-transitions.side_shifted), [\[Description of Themebook\] #lorem(64)])
 #_kit-page(range(6).map(_ => "greatness"))
 
 // Reference 14-15: Variable Might -- the header shows all three badges and the
 // kits mix the mights.
-#_themebook-page("variable", transition-art("/assets/Variable scene.png", preset: art-transitions.side_left), [
+#_themebook-page("variable", transition-art(path("/assets/Variable scene.png"), preset: art-transitions.side_left), [
   \[Description of Themebook\] #lorem(34)
 
   *\[Theme Title\] Might:*
@@ -544,7 +544,7 @@
 // the eyebrow, blackletter title, decorative divider, red kicker, lede description,
 // and the magic entries (H3 header + bold ingredient + description) in the column.
 #art-page(
-  art: transition-art("/assets/Magic scene.png", preset: art-transitions.side_dark),
+  art: transition-art(path("/assets/Magic scene.png"), preset: art-transitions.side_dark),
   side: left,
   amount: 228pt,
   top-margin: 1.45cm,
@@ -881,7 +881,7 @@
   eyebrow: [Journey \[Occasion/Landscape/Undertaking\]],
   title: [\[Journey Title\]],
   description: [\[Journey Description\] Lorem ipsum dolor sit amet, consectetur adipiscing elit. In ut ultrices est. Phasellus ornare pretium ante, vitae dictum erat fermentum sed. Donec non augue id elit laoreet consequat.],
-  art: transition-art("/assets/Sorrowful Swamp alt.png", preset: art-transitions.journey),
+  art: transition-art(path("/assets/Sorrowful Swamp alt.png"), preset: art-transitions.journey),
   paper-image: image("/assets/journey-paper.jpg", width: 100%, height: 100%, fit: "cover"),
   tags: ([\[Tag \#1\]], [\[Tag \#2\]], [\[Tag \#3\]], [\[Tag \#4\]], [\[Tag \#5\]]),
   consequences: ([\[Consequence \#1\]], [\[Consequence \#2\]], [\[Consequence \#3\]]),
@@ -902,7 +902,7 @@
 // art is the official "Ritual" scene, passed raw through the same `transition-art`
 // compositor as every other art-to-page dissolve.
 #art-page(
-  art: transition-art("/assets/Ritual scene.png", preset: art-transitions.opener_ritual),
+  art: transition-art(path("/assets/Ritual scene.png"), preset: art-transitions.opener_ritual),
   side: top,
   amount: 505pt,
 )[
@@ -1514,7 +1514,7 @@ venenatis et est non, eleifend volutpat turpis.]))
 #{
   // The shared compositor applies the source art feather + torn-band mask at compile time and
   // adds the extracted ink spray detail. The raw illustration remains replaceable.
-  place(top + left, dx: -1.8cm, dy: -2cm, transition-art("/assets/Location scene.png", preset: art-transitions.location))
+  place(top + left, dx: -1.8cm, dy: -2cm, transition-art(path("/assets/Location scene.png"), preset: art-transitions.location))
   // Title + flourish + white lede + yellow tags, overlaid on the banner.
   place(top + center, dy: 190pt, block(width: 490pt, {
     set align(center)
@@ -1634,7 +1634,7 @@ venenatis et est non, eleifend volutpat turpis.]))
 // `amount` is just the normal margin). Page 41 = a full-width band across the TOP feathered on
 // its BOTTOM edge; a big `amount` (top strip) drops the title low, over the faded lower edge.
 #art-page(
-  art: transition-art("/assets/Incorporating side scene.png", preset: art-transitions.incorporating_left),
+  art: transition-art(path("/assets/Incorporating side scene.png"), preset: art-transitions.incorporating_left),
   side: right,
   amount: 1.8cm,
   top-margin: 1.5cm,
@@ -1643,7 +1643,7 @@ venenatis et est non, eleifend volutpat turpis.]))
 ]
 
 #art-page(
-  art: transition-art("/assets/Incorporating top scene.png", preset: art-transitions.incorporating_top),
+  art: transition-art(path("/assets/Incorporating top scene.png"), preset: art-transitions.incorporating_top),
   side: top,
   amount: 13.9cm,
 )[
