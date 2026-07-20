@@ -12,6 +12,7 @@
 #import "src/colors.typ": colors
 #import "src/fonts.typ": fonts, weights
 #import "src/spacing.typ": spacing
+#import "src/assets.typ": portable-assets
 #import "src/elements.typ": (
 	tag, power-tag, green-tag, story-tag, weakness-chevron, weakness-tag,
 	status, limit-tag, inline-icon, icon, key-word,

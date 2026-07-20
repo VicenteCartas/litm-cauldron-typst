@@ -5,6 +5,7 @@
 
 #import "colors.typ": *
 #import "fonts.typ": *
+#import "assets.typ": asset-media, portable-assets, litm-assets
 
 // H3 trailing-rule length -- the source uses a FIXED length per layout (~134pt on
 // standard pages, ~94pt on the narrower themebook spreads), NOT a fill-to-edge
@@ -37,7 +38,13 @@
 // ~5.67pt), so the same asset serves both by passing a different `height`.
 #let heading-rule(length, rule-image: none, thickness: 2.4pt, fill: dark-red, height: 5pt) = {
   if rule-image != none {
-    image(rule-image, width: length, height: height, fit: "stretch")
+    asset-media(
+      rule-image,
+      width: length,
+      height: height,
+      fit: "stretch",
+      label: "heading-rule rule-image",
+    )
   } else {
     let taper = calc.min(12pt, length / 3)
     polygon(
@@ -161,11 +168,13 @@
 // InDesign C-POSITIVE master: a 14pt page number, a 12pt bold "|", then the 9pt
 // tracked title, all in black. On content pages (`rule: true`) the number sits
 // 27.2pt left of the text margin (outboard, in the margin) and a faint white
-// brush stroke runs from past the title out to the right margin. `fill` recolours
-// it for footers over dark art; `bar` (the "|") follows `fill` unless overridden.
+// brush stroke runs from past the title out to the right margin. The portable
+// provider substitutes a thin rule. `fill` recolours it for footers over dark
+// art; `bar` (the "|") follows `fill` unless overridden.
 #let book-footer(fill: ink, bar: auto, rule: false) = context {
   let n = counter(page).get().first()
   let bar = if bar == auto { fill } else { bar }
+  let rule-art = litm-assets.get().rules.footer
   let row = {
     set text(font: font-display, fill: fill)
     text(size: 14pt)[#n]
@@ -179,7 +188,11 @@
   } else {
     block(box(width: 100%, height: 14pt, {
       place(left + horizon, dx: -27.2pt, dy: 9.8pt, row)
-      place(right + horizon, dx: -3.3pt, dy: 12.0pt, image("/assets/icons/footer-rule.png", width: 269pt))
+      place(right + horizon, dx: -3.3pt, dy: 12.0pt, if rule-art != none {
+        asset-media(rule-art, width: 269pt, label: "footer rule")
+      } else {
+        line(length: 269pt, stroke: 0.7pt + fill.transparentize(55%))
+      })
     }))
   }
 }
@@ -189,13 +202,15 @@
 #let litm-book(
   title: "[Sample Title]",
   running: none,
+  assets: portable-assets,
   paper-image: none,
   paper-fill: paper,
-  rule-image: none,
+  rule-image: auto,
   h2-rule-image: none,
   body,
 ) = {
   let running-title = if running != none { running } else { title }
+  let h3-rule-image = if rule-image == auto { assets.rules.heading_h3 } else { rule-image }
 
   set document(title: title)
 
@@ -205,7 +220,13 @@
     margin: (top: 2cm, bottom: 2.4cm, x: 1.8cm),
     fill: if paper-image == none { paper-fill } else { none },
     background: if paper-image != none {
-      place(top + left, paper-image)
+      place(top + left, asset-media(
+        paper-image,
+        width: 100%,
+        height: 100%,
+        fit: "stretch",
+        label: "litm-book paper-image",
+      ))
     },
     footer: book-footer(rule: true),
   )
@@ -226,10 +247,11 @@
   // `set list(marker: text(fill: paper)[•])` for the light-marker variant.
   set list(marker: text(fill: ink)[•], indent: 2pt, body-indent: 6pt)
 
-  show: apply-headings.with(rule-image: rule-image, h2-rule-image: h2-rule-image)
+  show: apply-headings.with(rule-image: h3-rule-image, h2-rule-image: h2-rule-image)
 
   litm-running.update(running-title)
   litm-paper-image.update(paper-image)
   litm-paper-fill.update(paper-fill)
+  litm-assets.update(assets)
   body
 }

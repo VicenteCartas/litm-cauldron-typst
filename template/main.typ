@@ -4,18 +4,20 @@
 //   typst compile --root . --font-path fonts template/main.typ output/main.pdf
 //
 #import "../lib.typ": *
+#import "../assets/full.typ": full-assets
 
 #show: litm-book.with(
   title: "My Adventure",
   running: "My Adventure",
+  assets: full-assets,
   // For the parchment background, download the official asset (see
   // assets/README.md) and uncomment the line below:
-  // paper-image: image("/assets/2 PAPER Portrait LitM BG.jpg", width: 100%, height: 100%, fit: "cover"),
+  // paper-image: image(full-assets.papers.book, width: 100%, height: 100%, fit: "cover"),
 )
 
 // Optional bleeding, edge-faded art on a page edge (supply your own image); art-page
 // wraps the page content:
-// #art-page(art: "/assets/cover.png", side: top, amount: 505pt)[ = Chapter Title ]
+// #art-page(art: path("/assets/cover.png"), side: top, amount: 505pt)[ = Chapter Title ]
 
 = Chapter Title
 

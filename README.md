@@ -14,7 +14,7 @@ narration boxes — all built from the same free/open-source fonts.
 
 ## Requirements
 
-- [Typst](https://github.com/typst/typst) 0.14.2 or newer.
+- [Typst](https://github.com/typst/typst) 0.15.0 or newer.
 - Python 3.12 (the pinned extractor toolchain is tested on 3.12).
 - The official 45-page `LitM Templates v4.pdf` and its linked creator-resource
   folders, obtained under their applicable terms.
@@ -88,7 +88,8 @@ python scripts/setup-assets.py
 The preflight validates Python packages, required linked files, and the exact
 45-page v4 PDF structure before writing anything. Generated files land under
 git-ignored `assets/`, `assets/icons/`, `assets/transitions/`, and
-`assets/decorations/`.
+`assets/decorations/`. Setup also writes `assets/full.typ`, the project-owned
+provider imported by the clone starter and full showcase.
 
 1. Start writing in Typst:
 

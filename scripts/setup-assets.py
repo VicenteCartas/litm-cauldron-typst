@@ -15,6 +15,8 @@ It runs the whole pipeline in order:
   3. Run ``scripts/extract-assets.py`` -- vector/page assets plus the source-linked
       stains, textures, and decorations catalogued on reference pages 42-45.
   4. Run ``scripts/extract-icons.py``  -- icons + hand-drawn rules from the PDF.
+  5. Write ``assets/full.typ`` -- the complete project-owned Typst 0.15 asset
+      provider, using paths resolved from the generated assets directory.
 
 Afterwards ``examples/litm-templates.typ`` compiles to the same visual output as
 the reference render. Nothing copyrighted is committed: the script only moves or
@@ -89,6 +91,151 @@ PDF_V4_SENTINELS: dict[int, set[int]] = {
     7: {282, 3800},      # page 8: themebook art + transition
     36: {3340, 3383},    # page 37: location art + band
     44: {3585, 3610},    # page 45: blood + coffee catalog
+}
+
+# Complete full-fidelity implementation of the provider schema in
+# src/assets.typ. Values are relative to assets/full.typ so Typst 0.15 resolves
+# them in the user's project before they cross into package code.
+FULL_ASSET_FILES: dict[str, object] = {
+    "papers": {
+        "book": "2 PAPER Portrait LitM BG.jpg",
+        "magic": "magic-paper.jpg",
+        "journey": "journey-paper.jpg",
+    },
+    "rules": {
+        "footer": "icons/footer-rule.png",
+        "heading_h2": "heading-rule-h2.png",
+        "heading_h3": "heading-rule-red.png",
+        "magic_divider": "magic-divider.png",
+        "theme_separator": "theme-separator.png",
+        "challenge_section": "icons/section-rule.png",
+        "challenge_section_wide": "icons/section-rule-wide.png",
+        "challenge_action": "icons/action-rule.png",
+        "challenge_column": "icons/column-divider.png",
+        "challenge_divider": "icons/challenge-divider.png",
+        "sidebar": "icons/sidebar-rule.png",
+        "disclaimer": "disclaimer-rule.png",
+        "thaumaturgy_separator": "separator.png",
+    },
+    "icons": {
+        "named": {
+            "success": "icons/success.png",
+            "success_consequence": "icons/success-consequence.png",
+            "consequence": "icons/consequence.png",
+            "backpack": "icons/backpack.png",
+            "scratch": "icons/scratch.png",
+            "origin": "icons/origin.png",
+            "adventure": "icons/adventure.png",
+            "greatness": "icons/greatness.png",
+            "dice": "icons/dice.png",
+            "die_1": "icons/die-1.png",
+            "die_2": "icons/die-2.png",
+            "die_3": "icons/die-3.png",
+            "die_4": "icons/die-4.png",
+            "die_5": "icons/die-5.png",
+            "die_6": "icons/die-6.png",
+            "skippable": "icons/skippable.png",
+            "solo_coop": "icons/solo-coop.png",
+            "core_revelation": "icons/core-revelation.png",
+            "lore_revelation": "icons/lore-revelation.png",
+            "secret_torch": "icons/secret-torch.png",
+            "countdown_limit": "icons/countdown-limit.png",
+            "limit_shield": "icons/limit-shield.png",
+        },
+        "weakness_chevron": "icons/weakness-chevron.png",
+        "limit_badge": "icons/limit-badge.png",
+        "might_light": {
+            "origin": "icons/origin-light.png",
+            "adventure": "icons/adventure-light.png",
+            "greatness": "icons/greatness-light.png",
+        },
+        "might_color": {
+            "origin": "icons/origin-color.png",
+            "adventure": "icons/adventure-color.png",
+            "greatness": "icons/greatness-color.png",
+        },
+        "action_chevron": {
+            "up": "icons/chevron-up.png",
+            "down": "icons/chevron-down.png",
+        },
+        "challenge_cross": "icons/challenge-cross.png",
+    },
+    "frames": {
+        "narration": "narration-box.png",
+        "narration_tall": "narration-box-tall.png",
+        "theme": {
+            "origin": "theme-frame-origin.png",
+            "adventure": "theme-frame-adventure.png",
+            "greatness": "theme-frame-greatness.png",
+        },
+        "story": {
+            "origin": "story-frame-origin.png",
+            "adventure": "story-frame-adventure.png",
+            "greatness": "story-frame-greatness.png",
+            "neutral": "story-frame-neutral.png",
+        },
+        "challenge": "icons/challenge-frame.png",
+        "journey_notes": "notes-paper.png",
+        "vignette_card": "vignette-card.png",
+        "vignette_panel": "challenge-card.png",
+        "cover": "Cover frame.png",
+        "trope_card": "trope-card-paper.png",
+        "thaumaturgy_card": "card-frame.png",
+    },
+    "banners": {
+        "action": {
+            "power": "icons/section-banner-power.png",
+            "success": "icons/section-banner-success.png",
+            "consequence": "icons/section-banner-consequence.png",
+        },
+        "oracle_header": "oracle-header.png",
+        "thaumaturgy": "banner-adventure.png",
+    },
+    "flourishes": {
+        "themebook": {
+            "green": "underline 3 green.png",
+            "red": "underline 3 red.png",
+            "blue": "underline 3 blue.png",
+            "mustard": "underline 3 mustard.png",
+        },
+        "location_dark": "location-flourish.png",
+        "location_light": "location-flourish-light.png",
+    },
+    "diagrams": {
+        "constellation": "constellation.png",
+    },
+    "transitions": {
+        "opener_thaumaturge": {
+            "mask": "transitions/opener-thaumaturge-final-mask.png",
+        },
+        "trope": {"mask": "transitions/trope-final-mask.png"},
+        "side_standard": {"mask": "transitions/side-standard-final-mask.png"},
+        "side_shifted": {"mask": "transitions/side-shifted-final-mask.png"},
+        "side_left": {"mask": "transitions/side-left-final-mask.png"},
+        "side_dark": {"mask": "transitions/side-dark-final-mask.png"},
+        "journey": {"mask": "transitions/journey-final-mask.png"},
+        "opener_ritual": {"mask": "transitions/opener-ritual-final-mask.png"},
+        "location": {
+            "mask": "transitions/location-art-mask.png",
+            "band": "transitions/location-band.png",
+        },
+        "incorporating_left": {
+            "mask": "transitions/incorporating-left-final-mask.png",
+        },
+        "incorporating_top": {
+            "mask": "transitions/incorporating-top-final-mask.png",
+        },
+    },
+    "branding": {
+        "cauldron": "Cauldron of Mist logo.png",
+        "cauldron_light": "Cauldron of Mist logo white.png",
+        "litm": "Legend in the Mist logo.png",
+        "litm_light": "Legend in the Mist logo white.png",
+    },
+    "backgrounds": {
+        "cover": "Cover background.png",
+        "alternative_title": "alt-title-bg.jpg",
+    },
 }
 
 
@@ -170,7 +317,7 @@ def _preflight(pdf: Path) -> bool:
 
 def copy_drop_ins(resources: Path) -> None:
     ASSETS.mkdir(exist_ok=True)
-    print(f"[1/4] Copying drop-in art -> {ASSETS.name}/")
+    print(f"[1/5] Copying drop-in art -> {ASSETS.name}/")
     for name, relative in DROP_INS.items():
         src = resources / relative
         dst = ASSETS / name
@@ -243,7 +390,7 @@ def derive_transition_assets(pdf: Path) -> None:
     import numpy as np
     from PIL import Image
 
-    print("\n[2/4] Extracting raw art + reusable runtime transition masks")
+    print("\n[2/5] Extracting raw art + reusable runtime transition masks")
     TRANSITIONS.mkdir(parents=True, exist_ok=True)
     doc = fitz.open(pdf)
     for name, (page_idx, xref) in RAW_TRANSITION_ART.items():
@@ -295,6 +442,56 @@ def run_script(script: str, pdf: Path, step: str) -> None:
     subprocess.run(cmd, cwd=ROOT, check=True)
 
 
+def _asset_file_values(value: object):
+    if isinstance(value, dict):
+        for child in value.values():
+            yield from _asset_file_values(child)
+    else:
+        yield str(value)
+
+
+def _render_typst_asset_value(value: object, level: int = 0) -> str:
+    if not isinstance(value, dict):
+        escaped = str(value).replace("\\", "\\\\").replace('"', '\\"')
+        return f'path("{escaped}")'
+
+    rows = []
+    for key, child in value.items():
+        rows.append(
+            f'{"  " * (level + 1)}{key}: '
+            f'{_render_typst_asset_value(child, level + 1)},'
+        )
+    return "(\n" + "\n".join(rows) + f'\n{"  " * level})'
+
+
+def write_full_provider() -> None:
+    """Write the complete project-resolved Typst asset provider."""
+    relative_paths = list(_asset_file_values(FULL_ASSET_FILES))
+    if len(relative_paths) != 95 or len(set(relative_paths)) != 95:
+        raise RuntimeError("full asset provider must contain 95 unique file paths")
+
+    missing = [path for path in relative_paths if not (ASSETS / path).is_file()]
+    if missing:
+        formatted = "\n".join(f"  - assets/{path}" for path in missing)
+        raise FileNotFoundError(
+            "cannot write assets/full.typ; generated assets are missing:\n"
+            + formatted
+        )
+
+    content = (
+        "// Generated by scripts/setup-assets.py. Do not edit.\n"
+        "// Paths resolve here in the user's project before crossing into package code.\n\n"
+        "#let full-assets = "
+        + _render_typst_asset_value(FULL_ASSET_FILES)
+        + "\n"
+    )
+    destination = ASSETS / "full.typ"
+    previous = destination.read_text(encoding="utf-8") if destination.exists() else None
+    destination.write_text(content, encoding="utf-8", newline="\n")
+    marker = "=" if previous == content else "+"
+    print(f"\n[5/5] {marker} assets/full.typ (95 resolved asset paths)")
+
+
 def main() -> None:
     ap = argparse.ArgumentParser(
         description="Reproduce all template assets into the git-ignored assets/ folder.")
@@ -314,10 +511,12 @@ def main() -> None:
     OUTPUT.mkdir(exist_ok=True)
     copy_drop_ins(args.pdf.parent)
     derive_transition_assets(args.pdf)
-    run_script("extract-assets.py", args.pdf, "3/4")
-    run_script("extract-icons.py", args.pdf, "4/4")
-    print("\nDone. Every asset is in the git-ignored assets/ folder; "
-          "examples/litm-templates.typ now matches the reference render.")
+    run_script("extract-assets.py", args.pdf, "3/5")
+    run_script("extract-icons.py", args.pdf, "4/5")
+    write_full_provider()
+    print("\nDone. Every asset and the full-assets provider are in the "
+          "git-ignored assets/ folder; examples/litm-templates.typ now "
+          "matches the reference render.")
 
 
 if __name__ == "__main__":

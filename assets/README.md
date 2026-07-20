@@ -54,7 +54,10 @@ Copying the complete linked folders is recommended. Other page-42–45 links are
 used for full-resolution decoration exports but can fall back to PDF images.
 
 Setup copies drop-ins, extracts raw transition art and reusable masks, then runs
-both extractors. The rest of this page documents what it produces.
+both extractors. It then writes `assets/full.typ`, a generated Typst 0.15 record
+whose resolved paths map the shared provider schema to every full-fidelity
+output. The clone starter and full showcase import this file; do not edit it by
+hand. The rest of this page documents what setup produces.
 
 ## 1. Drop-in art (copied verbatim)
 

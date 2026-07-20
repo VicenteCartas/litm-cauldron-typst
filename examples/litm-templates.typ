@@ -9,6 +9,7 @@
 // =============================================================================
 
 #import "../lib.typ": *
+#import "../assets/full.typ": full-assets
 
 // This document targets an *exact* match to the official layout, so it uses the
 // real parchment asset. Download the free Cauldron of Mist assets into /assets
@@ -16,9 +17,9 @@
 #show: litm-book.with(
   title: "[Sample Title]",
   running: "[Sample Title]",
-  paper-image: image("/assets/2 PAPER Portrait LitM BG.jpg", width: 100%, height: 100%, fit: "stretch"),
-  rule-image: "/assets/heading-rule-red.png",
-  h2-rule-image: "/assets/heading-rule-h2.png",
+  assets: full-assets,
+  paper-image: image(full-assets.papers.book, width: 100%, height: 100%, fit: "stretch"),
+  h2-rule-image: full-assets.rules.heading_h2,
 )
 
 // --- Cover page -------------------------------------------------------------
@@ -278,7 +279,7 @@
 // --- Page 9: Special improvements & six example theme kits -------------------
 // These dense catalog pages use a slightly smaller bottom margin so both card
 // rows fit without weakening the document-wide H3 spacing.
-#let _kit-page-margin = (top: 2cm, bottom: 2.15cm, x: 1.8cm)
+#let _kit-page-margin = (top: 2cm, bottom: 2.05cm, x: 1.8cm)
 #page(margin: _kit-page-margin)[
   === Special Improvements
   #checklist(

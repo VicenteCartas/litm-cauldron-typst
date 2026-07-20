@@ -1,0 +1,230 @@
+# Typst Universe migration plan
+
+This document tracks the work required to support two distributions from one
+codebase:
+
+- The existing clone-based workflow, with local Python extraction, generated
+  licensed assets, and the bundled OFL fonts.
+- A portable Typst Universe package and template that compiles without local
+  setup, bundled fonts, or restricted assets.
+
+The shared Typst implementation and public API remain canonical. The Universe
+distribution is generated from this repository rather than maintained as a
+separate implementation.
+
+## Verified constraints
+
+- Typst Universe packages may include required image assets, including SVGs,
+  when their redistribution terms are documented and permitted.
+- Universe packages may not include font files. The portable template must use
+  available fallback fonts and document how users can install the preferred
+  families.
+- Universe cannot run the Python extraction pipeline or an installation hook.
+- A template must compile immediately after `typst init` and must import its
+  library with a full versioned `@preview/...` package specification.
+- Package code cannot construct paths into the user's project. With Typst 0.15
+  or newer, the project can create a resolved `path(...)` and pass it into the
+  package. Passing prebuilt image content also works.
+- The current `transition-art` implementation does not accept Typst 0.15 path
+  values because it calls `str(path)`. It must preserve or embed resolved data.
+- Published package versions are effectively immutable. Fixes require a new
+  semantic version.
+- The current source has 42 hard-coded `/assets/...` literals. Importing the
+  assetless package works, but `litm-book` and several public components fail
+  when they try to load missing assets.
+- Portable SVGs must be original substitutes. Tracing or simplifying official
+  artwork may still create a derivative work and does not establish permission
+  to redistribute it.
+
+## Distribution model
+
+Use one repository, one shared implementation, and two starters:
+
+1. `template/main.typ` remains the clone-based starter.
+2. A Universe starter uses a versioned `@preview/...` import and portable
+   assets by default.
+
+Both visual modes implement the same asset-provider schema:
+
+- `portable-assets` points to original SVG substitutes distributed with the
+  Universe package.
+- `full-assets` is generated locally by `scripts/setup-assets.py` and points to
+  the extracted PNG/JPG assets.
+
+Switching providers should not require changing document content or component
+calls.
+
+## Work plan
+
+### 1. Isolate development
+
+- [x] Create and switch to the `universe-portable` branch.
+- [ ] Keep `main` stable until both local and Universe test matrices pass.
+
+### 2. Inventory the asset contract
+
+- [x] Catalog every hard-coded asset reference and its callers. See the
+  [asset contract](TypstUniverseAssets.md).
+- [x] Group assets into page rules, inline icons, frames/backgrounds,
+  transitions, logos, and sample illustrations.
+- [x] Assign one stable provider key to every reusable runtime asset.
+- [x] Mark each asset as portable SVG, procedural fallback, user-supplied only,
+  or full-workflow only.
+
+### 3. Introduce the asset provider
+
+- [x] Add the complete shared asset schema in `src/assets.typ`.
+- [x] Export `portable-assets` through `lib.typ`.
+- [x] Thread scoped provider state through `litm-book` and migrate the first
+  footer, H3-rule, weakness-chevron, and narration-frame slice. The remaining
+  component migrations are tracked under Step 8.
+- [x] Avoid file-existence detection; choose behavior from explicit provider
+  values.
+
+### 4. Generate the full local provider
+
+- [x] Extend `scripts/setup-assets.py` to write `assets/full.typ` and fail if
+  any of its 95 outputs are missing.
+- [x] Construct Typst 0.15 `path(...)` values in the generated project file.
+- [x] Update the clone starter and full showcase to use `full-assets`.
+- [x] Preserve the current generated filenames and extraction pipeline.
+
+### 5. Adopt Typst 0.15 paths
+
+- [x] Add `compiler = "0.15.0"` to the package manifest.
+- [x] Accept `path`, `content`, and safe legacy string inputs for ordinary media
+  APIs. `transition-art` remains the explicit Step 6 exception.
+- [x] Document that external project assets should be passed as resolved paths
+  or image content.
+
+### 6. Refactor `transition-art`
+
+- [ ] Remove the `str(path)` conversion.
+- [ ] Read and embed resolved art and mask bytes in the generated SVG, or use
+  another package-safe representation.
+- [ ] Separate transition geometry from provider-supplied masks and bands.
+- [ ] Test project-owned art with package-owned portable masks.
+- [ ] Test project-owned art with project-owned full masks.
+
+### 7. Create original portable visuals
+
+- [ ] Heading brushes and footer rule.
+- [ ] Weakness chevron and limit shield.
+- [ ] Might glyphs and success/consequence markers.
+- [ ] Sidebar divider and section separators.
+- [ ] Narration and card frames.
+- [ ] Original transition masks with the same canvas geometry as the full
+  presets.
+- [ ] Generic paper treatment and art placeholders where needed.
+- [ ] Document that these files are original portable substitutes covered by
+  the repository license.
+
+Do not recreate official logos, illustrations, distinctive botanical
+decorations, exact torn-paper contours, or masks traced from the source.
+
+### 8. Remove unconditional asset loads
+
+- [ ] Make `litm-book` compile with portable assets only.
+- [ ] Make every exported component compile with its portable provider value or
+  an intentional procedural fallback.
+- [ ] Remove eager font-dependent placeholder evaluation.
+- [ ] Add useful errors when a component explicitly requires user-supplied art.
+
+### 9. Add portable typography
+
+- [ ] Define fallback font families that compile in the Typst web app without
+  uploaded fonts.
+- [ ] Keep the preferred LitM font mapping for the clone/full provider.
+- [ ] Document the expected fidelity difference.
+- [ ] Ensure the initialized package has no unknown-font warnings.
+
+### 10. Preserve full fidelity
+
+- [ ] Compile the clone starter with generated assets and bundled fonts.
+- [ ] Keep the full showcase at 41 pages.
+- [ ] Compare representative pages after each shared API migration.
+- [ ] Confirm that choosing `full-assets` restores every extracted visual.
+
+### 11. Add Universe source files
+
+- [ ] Add a Universe-specific manifest, README, starter, and thumbnail source.
+- [ ] Use an absolute versioned package import in the Universe starter.
+- [ ] Keep the initialized content similar to the clone starter.
+- [ ] Do not include fonts, extraction scripts, generated full assets, private
+  references, or the full-fidelity showcase in the package bundle.
+
+### 12. Generate the distribution
+
+- [ ] Add `scripts/build-universe-package.py`.
+- [ ] Copy the shared runtime source, portable assets, Universe metadata,
+  starter, license, and thumbnail into `dist/universe/`.
+- [ ] Ignore generated `dist/` output.
+- [ ] Fail the build on fonts, restricted assets, hard-coded local paths, or
+  unexpected files.
+- [ ] Optionally verify in CI that generated output matches its source inputs.
+
+### 13. Choose the package name
+
+- [ ] Select a short name that follows Universe's unique-prefix naming rule for
+  unofficial entity templates.
+- [ ] Check existing packages and open submissions immediately before use.
+- [ ] Update the manifest, starter import, README examples, thumbnail metadata,
+  and tests together.
+
+`mistbound-litm` is a working example, not a reserved final choice.
+
+### 14. Set package and template licensing
+
+- [ ] Keep the shared library and original SVGs under MIT unless requirements
+  change.
+- [ ] License copied starter files under MIT-0 or 0BSD so generated documents
+  do not carry an attribution obligation.
+- [ ] Use an accurate SPDX expression in the Universe manifest.
+- [ ] Explain the file-level license split in the package README.
+
+### 15. Create the thumbnail
+
+- [ ] Render exactly what a freshly initialized portable template produces.
+- [ ] Use PNG or lossless WebP with a long edge of at least 1080 px.
+- [ ] Keep it below 3 MiB.
+- [ ] Do not reference the thumbnail from runtime package files.
+
+### 16. Build the test matrix
+
+- [ ] Clone starter compiles to one page.
+- [ ] Full showcase compiles to 41 pages.
+- [ ] Package import succeeds without fonts or project assets.
+- [ ] `typst init` succeeds in an empty directory.
+- [ ] Initialized template compiles without system fonts.
+- [ ] Portable smoke document exercises all asset-backed public components.
+- [ ] Full-provider smoke document exercises the same API.
+- [ ] `transition-art` accepts project paths across the package boundary.
+- [ ] Universe bundle contains no fonts or restricted assets.
+- [ ] Package README examples use the exact release version and compile.
+
+### 17. Submit and release
+
+- [ ] Build `dist/universe/` from a tagged repository state.
+- [ ] Copy it into `packages/preview/<name>/<version>` in a fork of
+  `typst/packages`.
+- [ ] Run `typst-package-check` and local package tests.
+- [ ] Open a submission PR using the official checklist.
+- [ ] After acceptance, create matching GitHub and Universe versions.
+
+## First milestone
+
+Complete a small end-to-end slice before drawing the full portable asset set:
+
+1. Define the complete provider schema.
+2. Add original portable footer-rule, heading-rule, weakness-chevron, and
+   narration-frame SVGs.
+3. Refactor `litm-book`, `weakness-tag`, and `narration` to use the provider.
+4. Generate an initial `full-assets` provider.
+5. Prove assetless package compilation and the unchanged 41-page showcase.
+
+Do not proceed to bulk SVG creation until this milestone validates the provider
+boundary and migration path.
+
+Current status: items 1, 3, 4, and 5 are complete for the first four migrated
+roles. Item 2 begins in Step 7, after the package-safe media path work in Steps
+5 and 6.

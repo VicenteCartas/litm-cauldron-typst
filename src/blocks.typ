@@ -6,12 +6,14 @@
 #import "colors.typ": *
 #import "fonts.typ": *
 #import "spacing.typ": *
+#import "assets.typ": asset-media, litm-assets
 #import "elements.typ": *
 #import "document.typ": heading-rule, book-footer, heading-rules, litm-paper-fill, litm-paper-image
 
-// Media parameters consistently accept either a path string or prebuilt content.
+// Media parameters consistently accept content, Typst 0.15 paths, or legacy
+// path strings. This local alias keeps existing call sites concise.
 #let _media(value, width: auto, height: auto, fit: "cover") = {
-  if type(value) == content { value } else { image(value, width: width, height: height, fit: fit) }
+  asset-media(value, width: width, height: height, fit: fit)
 }
 
 // --- Might (theme type) info -------------------------------------------------
@@ -227,7 +229,7 @@
       }
       let h = measure(box(width: w, inner)).height
       box(width: size.width, height: h, place(top + left, dx: -bleed-l, box(width: w, height: h, {
-        place(top + left, image(frame, width: w, height: h, fit: "stretch"))
+        place(top + left, _media(frame, width: w, height: h, fit: "stretch"))
         place(top + left, box(width: w, inner))
       })))
     }))
@@ -284,11 +286,12 @@
     let content-h = measure(box(width: size.width, inner)).height
     // Keep the parchment art at its own aspect ratio; the content sits at the
     // top and any spare height falls below the tags (as in the reference).
-    let nat = measure(image(frame))
+    let frame-media = _media(frame)
+    let nat = measure(frame-media)
     let frame-h = size.width * (nat.height / nat.width)
     let h = calc.max(content-h, frame-h)
     box(width: size.width, height: h, place(top + left, box(width: size.width, height: h, {
-      place(top + left, image(frame, width: size.width, height: h, fit: "stretch"))
+      place(top + left, _media(frame, width: size.width, height: h, fit: "stretch"))
       place(top + left, box(width: size.width, inner))
     })))
   }))
@@ -340,7 +343,7 @@
 // letter-spaced label baked in, and -- for SUCCESS / CONSEQUENCES -- a white
 // diamond holding a BARE star / skull at the left point (no doubled frame). One
 // image per section, placed at the reference ribbon width so all three align.
-#let _section-banner(img) = block(width: 100%, align(center, image(img, width: 152pt)))
+#let _section-banner(img) = block(width: 100%, align(center, _media(img, width: 152pt)))
 
 // The positive / negative tag marker: a hand-drawn double chevron in a rounded
 // colour square (gold up = positive, orange down = negative), EXTRACTED from the
@@ -529,19 +532,20 @@
 }
 
 // --- Magic entry (an H3-style header + a bold ingredient line + description) -
-// The header reuses the real H3 look (TITLE 3 text + the extracted trailing rule
-// brush) but is not a document heading, so magic entries stay out of the outline
-// (like the recipe / crafting names). The rule matches the source's 112.6pt x 4pt
-// dark-red bar. Each following piece is a block with `above: 0pt`, so the gap
-// before it is set purely by the previous piece's `below`.
+// The header reuses the H3 look but is not a document heading, so magic entries
+// stay out of the outline. The selected provider supplies the full trailing
+// brush; portable mode uses `heading-rule`'s procedural taper. Each following
+// piece is a block with `above: 0pt`, so the gap is set by the previous piece's
+// `below`.
 #let magic-entry(header: [Magic Header], ingredient: none, body) = {
-  block(above: space-md, below: 11.5pt, layout(size => {
+  block(above: space-md, below: 11.5pt, layout(size => context {
+    let rule-art = litm-assets.get().rules.heading_h3
     let title = text(font: font-display, weight: w-extrabold, size: 18pt, fill: dark-red)[#header]
     let rl = calc.min(113pt, size.width - measure(title).width - 3pt)
     title
     if rl > 12pt {
       h(3pt)
-      box(baseline: -2.5pt, heading-rule(rl, rule-image: "/assets/heading-rule-red.png", height: 3.5pt))
+      box(baseline: -2.5pt, heading-rule(rl, rule-image: rule-art, height: 3.5pt))
     }
   }))
   if ingredient != none {
@@ -636,7 +640,12 @@
       if art == auto {
         place(horizon + center, text(font: font-note, size: 15pt, fill: dark-brown.lighten(35%))[\[Creature illustration\]])
       } else {
-        place(horizon + center, box(width: 100%, height: 100%, clip: true, align(horizon + center, art)))
+        place(horizon + center, box(
+          width: 100%,
+          height: 100%,
+          clip: true,
+          align(horizon + center, _media(art, width: 100%, height: 100%, fit: "cover")),
+        ))
       }
       // The decorative art frame is the reference's OWN hand-drawn gold bracket
       // frame (organic left+right verticals, a bottom rule and emphasised corner
@@ -771,10 +780,13 @@
 ) = {
   let flow-top = 636pt // the stat section (tags + consequences) begins here
   let banner-h = 535pt // the scene banner covers the top of the page
+  let paper = if paper-image != none {
+    _media(paper-image, width: 100%, height: 100%, fit: "cover")
+  }
   page(
     margin: (top: flow-top, bottom: 2.4cm, x: 1.8cm),
     fill: rgb("#2b2620"), // dark fallback behind the inverted-brown parchment
-    background: if paper-image != none { place(top + left, paper-image) },
+    background: if paper != none { place(top + left, paper) },
     footer: book-footer(), // sits on the light note (dark-on-light), so readable
     {
       // Full-bleed scene banner, pulled out of the margins to the page edges. Pass raw art
@@ -925,18 +937,23 @@
   }))
 })
 
-#let vignette-page(cards, paper-image: none) = page(
-  margin: (top: 52pt, bottom: 2.4cm, x: 36pt),
-  fill: rgb("#2b2620"), // dark fallback behind the inverted-brown parchment
-  background: if paper-image != none { place(top + left, paper-image) },
-  footer: book-footer(fill: white, bar: white), // white footer on the dark page
-  grid(
-    columns: (1fr, 1fr),
-    column-gutter: 4pt,
-    row-gutter: 3pt,
-    ..cards,
-  ),
-)
+#let vignette-page(cards, paper-image: none) = {
+  let paper = if paper-image != none {
+    _media(paper-image, width: 100%, height: 100%, fit: "cover")
+  }
+  page(
+    margin: (top: 52pt, bottom: 2.4cm, x: 36pt),
+    fill: rgb("#2b2620"), // dark fallback behind the inverted-brown parchment
+    background: if paper != none { place(top + left, paper) },
+    footer: book-footer(fill: white, bar: white), // white footer on the dark page
+    grid(
+      columns: (1fr, 1fr),
+      column-gutter: 4pt,
+      row-gutter: 3pt,
+      ..cards,
+    ),
+  )
+}
 
 // --- Vignette panel (page 31: a wide torn-paper card, description | consequences)
 // One wide vignette card on the extracted `challenge-card.png` parchment (torn
@@ -1072,7 +1089,7 @@
   let h = measure(box(width: inner, body)).height + pad-top + pad-bottom
   box(width: width, height: h, {
     if texture != none {
-      place(top + left, image(texture, width: width, height: h, fit: "stretch"))
+      place(top + left, _media(texture, width: width, height: h, fit: "stretch"))
     } else {
       place(top + left, rect(
         width: width, height: h, radius: 6pt,
@@ -1549,9 +1566,13 @@
   // page's usual left edge (num-fill recolours it to read over the dark art). Top /
   // bottom / right art keeps the normal footer.
   let foot = if footer != auto { footer } else if side == left { place(left + horizon, dx: base-margin - a, book-footer(fill: num-fill)) } else { book-footer(rule: true) }
-  let paper = if paper-image != none { paper-image } else { context {
+  let paper = if paper-image != none {
+    _media(paper-image, width: 100%, height: 100%, fit: "stretch")
+  } else { context {
     let inherited = litm-paper-image.get()
-    if inherited != none { inherited } else {
+    if inherited != none {
+      _media(inherited, width: 100%, height: 100%, fit: "stretch")
+    } else {
       rect(width: 100%, height: 100%, fill: litm-paper-fill.get())
     }
   } }
@@ -1760,7 +1781,7 @@
       spacing: -3pt,
       // Header row: the tan art bar with the column titles centred on it.
       box(width: total, height: header-h, {
-        place(top + left, image(header-art, width: total, height: header-h))
+        place(top + left, _media(header-art, width: total, height: header-h, fit: "stretch"))
         grid(
           columns: all-widths,
           rows: header-h,

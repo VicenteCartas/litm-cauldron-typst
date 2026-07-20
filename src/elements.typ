@@ -6,6 +6,7 @@
 #import "colors.typ": *
 #import "fonts.typ": *
 #import "spacing.typ": *
+#import "assets.typ": asset-media, litm-assets
 
 // --- Tags (the highlighter "marker swipe" behind a tag word) ----------------
 // In the books, tags are italic words with a thick translucent colored marker.
@@ -25,13 +26,26 @@
 #let green-tag(body) = tag(body, fill: tag-green) // green power tag
 #let story-tag(body) = tag(body, fill: tag-red) // red story tag
 
-// --- Weakness marker: the down double-chevron. The source art is HAND-DRAWN
-// (organic, irregular edges -- not straight lines), so we use the extracted
-// image `assets/icons/weakness-chevron.png` (the brown paths lifted off the
-// orange fill by scripts/extract-assets.py) rather than a polygon. It gets its
-// own orange box in `weakness-tag` (a leading box is not painted by `highlight`).
-#let weakness-chevron(down: true) = {
-  let art = image("/assets/icons/weakness-chevron.png", width: 6.2pt)
+// --- Weakness marker: the down double-chevron. The full provider uses the
+// extracted hand-drawn source art; the portable provider draws a simplified
+// double-chevron. It gets its own orange box in `weakness-tag` because a leading
+// box is not painted by `highlight`.
+#let weakness-chevron(down: true) = context {
+  let source = litm-assets.get().icons.weakness_chevron
+  let art = if source != none {
+    asset-media(source, width: 6.2pt, label: "weakness chevron")
+  } else {
+    box(width: 6.2pt, height: 6.8pt, curve(
+      stroke: 0.8pt + gold-rule,
+      fill: none,
+      curve.move((0.4pt, 0.6pt)),
+      curve.line((3.1pt, 3.0pt)),
+      curve.line((5.8pt, 0.6pt)),
+      curve.move((0.4pt, 3.2pt)),
+      curve.line((3.1pt, 5.6pt)),
+      curve.line((5.8pt, 3.2pt)),
+    ))
+  }
   box(baseline: 0.1em, if down { art } else { rotate(180deg, art) })
 }
 
@@ -108,7 +122,7 @@
 // and never redrawn or re-pathed ad hoc.
 #let inline-icon(path, size: 1.2em, baseline: 20%, dy: 0pt) = box(
   baseline: baseline,
-  move(dy: dy, image(path, height: size)),
+  move(dy: dy, asset-media(path, height: size, label: "inline-icon path")),
 )
 
 // The bundled icon set (assets/icons/, extracted by scripts/extract-icons.py).
@@ -310,20 +324,37 @@
 }
 
 
-// --- Narration box (read-aloud text on an aged, framed parchment note) -------
-// Background = the real extracted box (`narration-box.png`: an aged parchment
-// with a hand-drawn frame), stretched to the measured Kalam text height. The
-// Kalam text fills the container width and the parchment bleeds `bleed-l`/`bleed-r`
-// beyond it, so the torn edges overhang into the margin/gutter (the InDesign frame
-// is wider than the text). `bg` swaps the parchment for a taller box (page 33).
-#let narration(body, bg: "/assets/narration-box.png", bleed-l: 18pt, bleed-r: 5pt, pad-y: 13pt, leading: 0.42em) = block(width: 100%, spacing: 0.8em, layout(size => {
+// --- Narration box (read-aloud text on a framed parchment note) --------------
+// `bg: auto` uses the selected provider's narration frame. The full provider's
+// extracted parchment bleeds `bleed-l`/`bleed-r` beyond the Kalam text; the
+// portable provider draws a simple framed panel at the same measured size.
+// Passing `bg` explicitly swaps in another frame (the full showcase uses a
+// taller source for page 33).
+#let narration(body, bg: auto, bleed-l: 18pt, bleed-r: 5pt, pad-y: 13pt, leading: 0.42em) = block(width: 100%, spacing: 0.8em, layout(size => context {
+  let source = if bg == auto { litm-assets.get().frames.narration } else { bg }
   let inner = block(width: size.width, {
     set par(leading: leading, spacing: 14pt) // Kalam 13pt: ~15pt advance, ~23.5pt between paragraphs
     text(font: font-note, size: 13pt, fill: ink)[#body]
   })
   let h = measure(inner).height + 2 * pad-y
   box(width: size.width, height: h, {
-    place(top + left, dx: -bleed-l, image(bg, width: size.width + bleed-l + bleed-r, height: h, fit: "stretch"))
+    place(top + left, dx: -bleed-l, if source != none {
+      asset-media(
+        source,
+        width: size.width + bleed-l + bleed-r,
+        height: h,
+        fit: "stretch",
+        label: "narration bg",
+      )
+    } else {
+      rect(
+        width: size.width + bleed-l + bleed-r,
+        height: h,
+        fill: paper-warm,
+        stroke: 0.8pt + panel-taupe,
+        radius: 4pt,
+      )
+    })
     place(top + left, dy: pad-y, inner)
   })
 }))

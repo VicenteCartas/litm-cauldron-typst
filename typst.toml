@@ -10,3 +10,4 @@ description = "A Typst toolkit matching the Legend in the Mist 'Cauldron of Mist
 keywords = ["ttrpg", "legend-in-the-mist", "mist-engine", "template", "layout"]
 categories = ["fun"]
 repository = "https://github.com/VicenteCartas/litm-cauldron-typst"
+compiler = "0.15.0"

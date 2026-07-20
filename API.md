@@ -42,6 +42,7 @@ implementation by responsibility; they are not separate public entrypoints.
 | File | Responsibility |
 | --- | --- |
 | [`lib.typ`](lib.typ) | Stable public facade. Explicitly exports the supported functions and token namespaces documented here. |
+| [`src/assets.typ`](src/assets.typ) | Shared visual-asset provider schema, portable baseline, and scoped provider state. |
 | [`src/document.typ`](src/document.typ) | Document-wide setup: Letter page, body defaults, heading hierarchy, running footer, paper state, and scoped heading-rule configuration. |
 | [`src/elements.typ`](src/elements.typ) | Inline and paragraph-level semantics: tags, statuses, limits, icons, labels, ledes, drop caps, narration, quotes, and simple sidebars. |
 | [`src/blocks.typ`](src/blocks.typ) | Larger compositions and page constructors: themes, challenges, journeys, tropes, cards, tables, transitions, and multi-column layouts. |
@@ -60,8 +61,12 @@ location is not part of the compatibility contract. A function may move between
 - **Content** arguments use Typst brackets: `body: [Text]` or `#function[Text]`.
 - **Collections** are tuples: `([first], [second])`.
 - **Records** are tuples with named fields: `(name: [Value], count: 2)`.
-- Media parameters on page constructors accept a path string or prebuilt
-  content unless a function explicitly requires a path.
+- Ordinary media parameters accept a Typst `path`, a path string, or prebuilt
+  content unless noted otherwise. With a package import, construct project-owned
+  files with `path("assets/...")` or pass `image(...)` content so package code
+  can access them. Legacy strings remain supported for clone-relative imports,
+  where the media operation and project root are shared. `transition-art` is the
+  temporary exception documented in its section.
 - Functions marked **page-owning** emit a complete page. Do not add a
   `pagebreak()` immediately before or after them.
 - Closed options such as `might`, `side`, and `fit` reject unknown values with
@@ -73,18 +78,19 @@ location is not part of the compatibility contract. A function may move between
 
 ```typ
 #import "lib.typ": *
+#import "assets/full.typ": full-assets
 
 #show: litm-book.with(
   title: "My Adventure",
   running: "My Adventure",
+  assets: full-assets,
   paper-image: image(
-    "/assets/2 PAPER Portrait LitM BG.jpg",
+    full-assets.papers.book,
     width: 100%,
     height: 100%,
     fit: "stretch",
   ),
-  rule-image: "/assets/heading-rule-red.png",
-  h2-rule-image: "/assets/heading-rule-h2.png",
+  h2-rule-image: full-assets.rules.heading_h2,
 )
 
 = Adventure Title
@@ -105,10 +111,11 @@ parchment, running footer, and list defaults.
 #show: litm-book.with(
   title: "My Adventure",
   running: "My Adventure",
-  paper-image: image("/assets/paper.jpg", width: 100%, height: 100%),
+  assets: portable-assets,
+  paper-image: path("assets/paper.jpg"),
   paper-fill: colors.paper,
-  rule-image: "/assets/heading-rule-red.png",
-  h2-rule-image: "/assets/heading-rule-h2.png",
+  rule-image: path("assets/heading-rule-red.png"),
+  h2-rule-image: path("assets/heading-rule-h2.png"),
 )
 ```
 
@@ -118,16 +125,23 @@ Signature:
 litm-book(
   title: "[Sample Title]",
   running: none,
+  assets: portable-assets,
   paper-image: none,
   paper-fill: colors.paper,
-  rule-image: none,
+  rule-image: auto,
   h2-rule-image: none,
   body,
 )
 ```
 
-- `paper-image` is prebuilt image content. If omitted, `paper-fill` is used.
-- `rule-image` and `h2-rule-image` are path strings.
+- `assets: portable-assets` is the asset-free default. After running setup,
+  import `assets/full.typ` and pass `assets: full-assets` to select the locally
+  generated full-fidelity visuals.
+- `paper-image` accepts a resolved path, clone-local path string, or prebuilt
+  content. If omitted, `paper-fill` is used.
+- `rule-image: auto` uses the selected provider's H3 rule. Pass `none` for the
+  procedural tapered rule. `h2-rule-image` accepts a resolved path or
+  clone-local path string.
 - `running` falls back to `title`.
 - `art-page` inherits this paper configuration unless explicitly overridden.
 
@@ -175,11 +189,11 @@ logos, title, and subtitle.
 #cover-page(
   title: [The Hollow Crown],
   subtitle: [An Adventure],
-  background: "/assets/Cover background.png",
-  central-art: "/assets/my-cover.jpg",
-  frame: "/assets/Cover frame.png",
-  cauldron-logo: "/assets/Cauldron of Mist logo white.png",
-  litm-logo: "/assets/Legend in the Mist logo white.png",
+  background: path("assets/Cover background.png"),
+  central-art: path("assets/my-cover.jpg"),
+  frame: path("assets/Cover frame.png"),
+  cauldron-logo: path("assets/Cauldron of Mist logo white.png"),
+  litm-logo: path("assets/Legend in the Mist logo white.png"),
 )
 ```
 
@@ -209,8 +223,8 @@ Creates the Cauldron of Mist front-matter page.
 #title-page(
   title: [The Hollow Crown],
   subtitle: [An Adventure],
-  cauldron-logo: "/assets/Cauldron of Mist logo.png",
-  litm-logo: "/assets/Legend in the Mist logo.png",
+  cauldron-logo: path("assets/Cauldron of Mist logo.png"),
+  litm-logo: path("assets/Legend in the Mist logo.png"),
 )
 ```
 
@@ -237,7 +251,7 @@ Creates a full-bleed chapter opener with a blackletter title at the bottom.
 ```typ
 #chapter(
   title: [The Drowned Road],
-  background: "/assets/chapter.jpg",
+  background: path("assets/chapter.jpg"),
   focus: left + horizon,
 )
 ```
@@ -295,7 +309,8 @@ art-page(
 
 - `side` is `left`, `right`, `top`, or `bottom`.
 - `amount` is a page ratio or an absolute length.
-- `paper-image` overrides the paper configured by `litm-book`.
+- `paper-image` overrides the paper configured by `litm-book` and accepts a
+  resolved path, clone-local string, or prebuilt content.
 - `h3-rule` is scoped to the body and restores the previous rule length.
 
 ### `journey`
@@ -385,8 +400,10 @@ trope-page(
 
 ### `transition-art`
 
-Applies an extracted transition mask to ordinary art at compile time. The art
-argument must be a path because it is embedded into a generated SVG.
+Applies an extracted transition mask to ordinary art at compile time. In the
+current clone workflow, `art` is a path string because it is embedded into a
+generated SVG. Unlike other media APIs, it does not yet accept a Typst 0.15
+`path` across a package boundary; that serializer is the next migration step.
 
 ```typ
 #let transitioned = transition-art(
@@ -593,12 +610,13 @@ key-word(body)
 
 ### Icons
 
-Use `icon` for extracted canonical icons and `inline-icon` for your own path.
+Use `icon` for canonical provider icons and `inline-icon` for your own resolved
+path or prebuilt content.
 
 ```typ
 #icon("success")
 #icon("die-4", size: 1em, dy: -1pt)
-#inline-icon("/assets/icons/my-icon.png")
+#inline-icon(path("assets/icons/my-icon.png"))
 ```
 
 Signatures:
@@ -679,7 +697,8 @@ dropcap(
 
 ### `narration`
 
-Creates a Kalam read-aloud box over extracted parchment.
+Creates a Kalam read-aloud box. `bg: auto` uses the selected provider's frame;
+when that value is `none`, narration draws a simple portable panel.
 
 ```typ
 #narration[The door opens onto a silent hall.]
@@ -688,7 +707,7 @@ Creates a Kalam read-aloud box over extracted parchment.
 ```typ
 narration(
   body,
-  bg: "/assets/narration-box.png",
+  bg: auto,
   bleed-l: 18pt,
   bleed-r: 5pt,
   pad-y: 13pt,
@@ -869,7 +888,7 @@ Places labels at fractional coordinates over constellation art.
 
 ```typ
 #constellation(
-  art: "/assets/my-constellation.png",
+  art: path("assets/my-constellation.png"),
   labels: ([flame], [crown], [gate]),
   positions: ((0.2, 0.1), (0.7, 0.4), (0.5, 0.8)),
   width: 212pt,
@@ -878,7 +897,7 @@ Places labels at fractional coordinates over constellation art.
 
 ```typ
 constellation(
-  art: "/assets/constellation.png",
+  art: path("assets/constellation.png"),
   labels: auto,
   positions: default-positions,
   width: 212pt,
@@ -945,7 +964,7 @@ challenge(
 
 - `none`: no art region.
 - `auto`: framed illustration placeholder.
-- content: your framed artwork.
+- a Typst `path`, clone-local path string, or content: your framed artwork.
 
 ### Action grimoire composition
 
@@ -1112,7 +1131,7 @@ trope(title: "[Character trope]", body)
 #trope-card(
   title: [Brooding Wanderer],
   desc: [A drifter carrying an old grief.],
-  texture: "/assets/trope-card-paper.png",
+  texture: path("assets/trope-card-paper.png"),
   kits: (
     ([Long Road], (([Adventure], [p.42]),)),
   ),
@@ -1186,7 +1205,7 @@ oracle(
   roll-header: [Roll d66],
   roll-width: 40pt,
   total-width: 564pt,
-  header-art: "/assets/oracle-header.png",
+  header-art: path("assets/oracle-header.png"),
   header-aspect: 4498 / 288,
   row-dark: rgb("#e2d7c6"),
   row-light: rgb("#ebe5db"),
@@ -1279,6 +1298,12 @@ Available namespaces:
 - `fonts`: bundled family names.
 - `weights`: regular through black.
 - `spacing`: `xs`, `sm`, `md`, `lg`, and `xl`.
+
+`portable-assets` is the public asset-free provider record. It currently
+supplies procedural fallbacks for the migrated footer, H3 rule, weakness
+chevron, and narration frame; remaining keys are populated incrementally as
+part of the Universe migration. `assets/full.typ` is project-owned generated
+source rather than part of the stable package facade.
 
 `colors.theme(kind)` returns the accent for `"origin"`, `"adventure"`, or
 `"greatness"` and rejects other values.
