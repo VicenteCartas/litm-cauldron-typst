@@ -20,6 +20,7 @@ htmlcov/
 
 # Build output
 output/
+dist/
 *.pdf
 
 # Private source-document formats. Keep legally obtained originals under

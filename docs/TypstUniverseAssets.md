@@ -451,3 +451,37 @@ warnings. The showcase PDF contains only the preferred font families, with no
 portable fallback families. Rendering every page and comparing pixel hashes to
 checkpoint `29418fa` reports zero changed pages. This all-page comparison
 subsumes the representative-page checks performed after each shared migration.
+
+## Step 11 Universe source layer
+
+The package-specific source files live under `universe/`: `typst.toml`,
+`README.md`, `template/main.typ`, and `thumbnail.typ`. The working package spec
+is `@preview/mistbound-litm:0.1.0`; Step 13 still performs the final name search
+and coordinated rename. The starter uses that absolute versioned import and
+selects `portable-assets` plus `portable-fonts` explicitly.
+
+`thumbnail.typ` includes the starter directly, so Step 15 will render exactly
+what initialization produces. A manually assembled preview package containing
+only the shared runtime, portable SVGs, metadata, template, and license passes
+both direct compilation and `typst init`. The initialized project contains one
+`main.typ` and compiles to one page with system fonts disabled and no warnings.
+The final thumbnail image is intentionally deferred to Step 15.
+
+## Step 12 generated distribution
+
+`scripts/build-universe-package.py` assembles an explicit allowlist into the
+ignored `dist/universe/` directory. Before Step 15, the deterministic bundle is
+104 files and 190,653 bytes: shared runtime, 91 portable SVGs, Universe
+metadata, starter, thumbnail source, and license. If `universe/thumbnail.png`
+exists, the builder copies it byte-for-byte as the only permitted PNG.
+
+The builder validates the manifest, exact versioned imports, source tree shape,
+portable SVG count, UTF-8 text, and package-relative paths before writing.
+Synthetic tests confirm that fonts, full/restricted assets, project-root local
+paths, and unexpected files are rejected. `--check` detects missing, changed,
+or unexpected generated files without modifying output; a normal rebuild then
+restores the exact source-derived bundle.
+
+The generated package passes direct starter and thumbnail-source compilation,
+local `typst init`, and initialized compilation with system fonts disabled and
+no warnings. The thumbnail PNG and submission-size checks remain Step 15.

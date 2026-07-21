@@ -149,21 +149,22 @@ decorations, exact torn-paper contours, or masks traced from the source.
 
 ### 11. Add Universe source files
 
-- [ ] Add a Universe-specific manifest, README, starter, and thumbnail source.
-- [ ] Use an absolute versioned package import in the Universe starter.
-- [ ] Keep the initialized content similar to the clone starter.
-- [ ] Do not include fonts, extraction scripts, generated full assets, private
+- [x] Add a Universe-specific manifest, README, starter, and thumbnail source.
+- [x] Use an absolute versioned package import in the Universe starter.
+- [x] Keep the initialized content similar to the clone starter.
+- [x] Do not include fonts, extraction scripts, generated full assets, private
   references, or the full-fidelity showcase in the package bundle.
 
 ### 12. Generate the distribution
 
-- [ ] Add `scripts/build-universe-package.py`.
-- [ ] Copy the shared runtime source, portable assets, Universe metadata,
-  starter, license, and thumbnail into `dist/universe/`.
-- [ ] Ignore generated `dist/` output.
-- [ ] Fail the build on fonts, restricted assets, hard-coded local paths, or
+- [x] Add `scripts/build-universe-package.py`.
+- [x] Copy the shared runtime source, portable assets, Universe metadata,
+  starter, license, thumbnail source, and thumbnail PNG when available into
+  `dist/universe/`.
+- [x] Ignore generated `dist/` output.
+- [x] Fail the build on fonts, restricted assets, hard-coded local paths, or
   unexpected files.
-- [ ] Optionally verify in CI that generated output matches its source inputs.
+- [x] Add `--check` so CI can verify generated output against source inputs.
 
 ### 13. Choose the package name
 

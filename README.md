@@ -28,9 +28,20 @@ resources. Provision them locally before compiling the asset-backed starter or
 the full reference showcase.
 
 This release is still intended to be cloned rather than installed through Typst
-Universe. The shared runtime now supports portable assets and embedded fonts,
-but the Universe-specific manifest, starter, and generated package bundle have
-not been added yet, so `typst init @preview/...` is not supported at this step.
+Universe. The source manifest and portable starter now live under `universe/`,
+and the deterministic builder writes the portable package to `dist/universe/`.
+The final package name, licensing split, thumbnail, and submission are not
+complete, so the package is not published yet.
+
+Build or verify the current portable distribution with:
+
+```sh
+python scripts/build-universe-package.py
+python scripts/build-universe-package.py --check
+```
+
+`dist/` is generated and git-ignored. Until Step 15 creates the final thumbnail,
+the builder reports `thumbnail deferred`.
 
 1. Clone the repository and create a Python environment:
 

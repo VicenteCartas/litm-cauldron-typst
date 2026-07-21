@@ -32,8 +32,9 @@ Portable mode needs neither a font path nor generated assets. The clone's full
 mode requires `python scripts/setup-assets.py`; see
 [assets/README.md](assets/README.md).
 
-This release supports repository-relative imports from a clone. It is not yet
-published or structured for installation through Typst Universe.
+This release supports repository-relative imports from a clone. Universe source
+metadata and a portable starter exist under `universe/`, but the package bundle
+has not been generated or published yet.
 
 ## Package structure
 
@@ -52,6 +53,8 @@ implementation by responsibility; they are not separate public entrypoints.
 | [`src/spacing.typ`](src/spacing.typ) | InDesign-derived spacing constants and the public `spacing` namespace. |
 | [`template/main.typ`](template/main.typ) | Minimal starter document intended for authors to copy and edit. |
 | [`examples/litm-templates.typ`](examples/litm-templates.typ) | Full implementation/reference showcase used to exercise and validate the API. |
+| [`universe/`](universe) | Universe manifest, package README, absolute-import portable starter, and thumbnail source. |
+| [`scripts/build-universe-package.py`](scripts/build-universe-package.py) | Deterministic `dist/universe/` builder and CI-style source comparison. |
 
 This separation is useful when maintaining the package, but source-file
 location is not part of the compatibility contract. A function may move between

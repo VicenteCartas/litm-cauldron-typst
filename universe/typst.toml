@@ -1,0 +1,20 @@
+# Source manifest for the generated Typst Universe package.
+# The working package name is finalized in migration Step 13.
+
+[package]
+name = "mistbound-litm"
+version = "0.1.0"
+entrypoint = "lib.typ"
+authors = ["Vicente Cartas Espinel <@VicenteCartas>"]
+license = "MIT"
+description = "Create unofficial Legend in the Mist supplements."
+keywords = ["ttrpg", "legend-in-the-mist", "mist-engine", "community-content"]
+categories = ["fun"]
+repository = "https://github.com/VicenteCartas/litm-cauldron-typst"
+compiler = "0.15.0"
+exclude = ["thumbnail.typ"]
+
+[template]
+path = "template"
+entrypoint = "main.typ"
+thumbnail = "thumbnail.png"
