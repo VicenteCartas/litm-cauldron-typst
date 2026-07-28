@@ -1,9 +1,9 @@
 # Portable visuals
 
-This directory contains 91 original SVG substitutes for the portable Typst
-package. They cover every non-branding value in `portable-assets`: papers,
-rules, icons, frames, banners, flourishes, diagrams, transition media, and
-abstract backgrounds.
+This directory contains 90 original SVG substitutes for the portable Typst
+package. They cover every substitutable non-branding value in `portable-assets`:
+papers, rules, icons, frames, banners, flourishes, diagrams, transition media,
+and abstract backgrounds.
 
 The drawings are generated entirely from geometric primitives in
 [`scripts/build-portable-assets.py`](../../scripts/build-portable-assets.py).

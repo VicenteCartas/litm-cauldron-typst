@@ -30,7 +30,8 @@ the full reference showcase.
 This release is still intended to be cloned rather than installed through Typst
 Universe. The source manifest and portable starter now live under `universe/`,
 and the deterministic builder writes the portable package to `dist/universe/`.
-The final package name, licensing split, thumbnail, and submission are not
+The selected package name is `soulguard-litm`, and its file-level licensing is
+defined. The final thumbnail is generated and validated; submission is not
 complete, so the package is not published yet.
 
 Build or verify the current portable distribution with:
@@ -38,10 +39,13 @@ Build or verify the current portable distribution with:
 ```sh
 python scripts/build-universe-package.py
 python scripts/build-universe-package.py --check
+python scripts/test-universe-package.py
 ```
 
-`dist/` is generated and git-ignored. Until Step 15 creates the final thumbnail,
-the builder reports `thumbnail deferred`.
+`dist/` is generated and git-ignored. The builder requires the final thumbnail
+and reports `thumbnail included` when the package is current. The release matrix
+also requires the locally generated full assets and bundled fonts so it can test
+both distribution modes against the same public API.
 
 1. Clone the repository and create a Python environment:
 
@@ -195,10 +199,11 @@ for a clean starting point.
 
 ### Assets (parchment & art)
 
-The default `portable-assets` provider contains 91 original SVG substitutes for
+The default `portable-assets` provider contains 90 original SVG substitutes for
 papers, rules, icons, frames, banners, flourishes, diagrams, transitions, and
 abstract backgrounds. They are included under the repository's MIT license;
-official wordmarks and sample illustrations are intentionally absent.
+official wordmarks, the ornate cover frame, and sample illustrations are
+intentionally absent.
 
 To match the books exactly, use licensed **Cauldron of Mist** creator assets.
 Put the original files in your private resource directory; never copy them
@@ -338,6 +343,10 @@ publish.
 ## License & attribution
 
 - Original source code, documentation, and portable SVG substitutes: [MIT](LICENSE).
+- Universe starter copied by `typst init`: [MIT-0](universe/LICENSE-MIT-0.txt), so
+  documents based on it do not require attribution or a copied license notice.
+- Universe manifest SPDX expression: `MIT AND MIT-0`; the licenses apply to
+  different file sets, as documented in [universe/README.md](universe/README.md).
 - Bundled fonts: [SIL OFL 1.1](fonts/OFL.txt).
 
 *Legend in the Mist* and its logo are trademarks of Son of Oak Game Studio LLC.

@@ -3,11 +3,129 @@
   <defs>
     <linearGradient id="fade" x1="0%" y1="0%" x2="100%" y2="0%">
       <stop offset="0%" stop-color="#000000" stop-opacity="1" />
-      <stop offset="18%" stop-color="#000000" stop-opacity="1" />
-      <stop offset="34%" stop-color="#777777" stop-opacity="1" />
-      <stop offset="52%" stop-color="#ffffff" stop-opacity="1" />
+      <stop offset="34%" stop-color="#000000" stop-opacity="1" />
+      <stop offset="35%" stop-color="#0b0b0b" stop-opacity="1" />
+      <stop offset="36%" stop-color="#282828" stop-opacity="1" />
+      <stop offset="37%" stop-color="#515151" stop-opacity="1" />
+      <stop offset="38%" stop-color="#808080" stop-opacity="1" />
+      <stop offset="39%" stop-color="#aeaeae" stop-opacity="1" />
+      <stop offset="40%" stop-color="#d7d7d7" stop-opacity="1" />
+      <stop offset="41%" stop-color="#f4f4f4" stop-opacity="1" />
+      <stop offset="42%" stop-color="#ffffff" stop-opacity="1" />
       <stop offset="100%" stop-color="#ffffff" stop-opacity="1" />
     </linearGradient>
+    <radialGradient id="lobe0">
+      <stop offset="0%" stop-color="#000000" stop-opacity="1" />
+      <stop offset="25%" stop-color="#000000" stop-opacity="0.8438" />
+      <stop offset="50%" stop-color="#000000" stop-opacity="0.5" />
+      <stop offset="75%" stop-color="#000000" stop-opacity="0.1562" />
+      <stop offset="100%" stop-color="#000000" stop-opacity="0" />
+    </radialGradient>
+    <radialGradient id="lobe1">
+      <stop offset="0%" stop-color="#ffffff" stop-opacity="1" />
+      <stop offset="25%" stop-color="#ffffff" stop-opacity="0.8438" />
+      <stop offset="50%" stop-color="#ffffff" stop-opacity="0.5" />
+      <stop offset="75%" stop-color="#ffffff" stop-opacity="0.1562" />
+      <stop offset="100%" stop-color="#ffffff" stop-opacity="0" />
+    </radialGradient>
+    <radialGradient id="lobe2">
+      <stop offset="0%" stop-color="#000000" stop-opacity="1" />
+      <stop offset="25%" stop-color="#000000" stop-opacity="0.8438" />
+      <stop offset="50%" stop-color="#000000" stop-opacity="0.5" />
+      <stop offset="75%" stop-color="#000000" stop-opacity="0.1562" />
+      <stop offset="100%" stop-color="#000000" stop-opacity="0" />
+    </radialGradient>
+    <radialGradient id="lobe3">
+      <stop offset="0%" stop-color="#ffffff" stop-opacity="1" />
+      <stop offset="25%" stop-color="#ffffff" stop-opacity="0.8438" />
+      <stop offset="50%" stop-color="#ffffff" stop-opacity="0.5" />
+      <stop offset="75%" stop-color="#ffffff" stop-opacity="0.1562" />
+      <stop offset="100%" stop-color="#ffffff" stop-opacity="0" />
+    </radialGradient>
+    <radialGradient id="lobe4">
+      <stop offset="0%" stop-color="#000000" stop-opacity="1" />
+      <stop offset="25%" stop-color="#000000" stop-opacity="0.8438" />
+      <stop offset="50%" stop-color="#000000" stop-opacity="0.5" />
+      <stop offset="75%" stop-color="#000000" stop-opacity="0.1562" />
+      <stop offset="100%" stop-color="#000000" stop-opacity="0" />
+    </radialGradient>
+    <radialGradient id="lobe5">
+      <stop offset="0%" stop-color="#ffffff" stop-opacity="1" />
+      <stop offset="25%" stop-color="#ffffff" stop-opacity="0.8438" />
+      <stop offset="50%" stop-color="#ffffff" stop-opacity="0.5" />
+      <stop offset="75%" stop-color="#ffffff" stop-opacity="0.1562" />
+      <stop offset="100%" stop-color="#ffffff" stop-opacity="0" />
+    </radialGradient>
+    <radialGradient id="lobe6">
+      <stop offset="0%" stop-color="#000000" stop-opacity="1" />
+      <stop offset="25%" stop-color="#000000" stop-opacity="0.8438" />
+      <stop offset="50%" stop-color="#000000" stop-opacity="0.5" />
+      <stop offset="75%" stop-color="#000000" stop-opacity="0.1562" />
+      <stop offset="100%" stop-color="#000000" stop-opacity="0" />
+    </radialGradient>
+    <radialGradient id="lobe7">
+      <stop offset="0%" stop-color="#ffffff" stop-opacity="1" />
+      <stop offset="25%" stop-color="#ffffff" stop-opacity="0.8438" />
+      <stop offset="50%" stop-color="#ffffff" stop-opacity="0.5" />
+      <stop offset="75%" stop-color="#ffffff" stop-opacity="0.1562" />
+      <stop offset="100%" stop-color="#ffffff" stop-opacity="0" />
+    </radialGradient>
+    <radialGradient id="lobe8">
+      <stop offset="0%" stop-color="#000000" stop-opacity="1" />
+      <stop offset="25%" stop-color="#000000" stop-opacity="0.8438" />
+      <stop offset="50%" stop-color="#000000" stop-opacity="0.5" />
+      <stop offset="75%" stop-color="#000000" stop-opacity="0.1562" />
+      <stop offset="100%" stop-color="#000000" stop-opacity="0" />
+    </radialGradient>
+    <radialGradient id="lobe9">
+      <stop offset="0%" stop-color="#ffffff" stop-opacity="1" />
+      <stop offset="25%" stop-color="#ffffff" stop-opacity="0.8438" />
+      <stop offset="50%" stop-color="#ffffff" stop-opacity="0.5" />
+      <stop offset="75%" stop-color="#ffffff" stop-opacity="0.1562" />
+      <stop offset="100%" stop-color="#ffffff" stop-opacity="0" />
+    </radialGradient>
+    <radialGradient id="lobe10">
+      <stop offset="0%" stop-color="#000000" stop-opacity="1" />
+      <stop offset="25%" stop-color="#000000" stop-opacity="0.8438" />
+      <stop offset="50%" stop-color="#000000" stop-opacity="0.5" />
+      <stop offset="75%" stop-color="#000000" stop-opacity="0.1562" />
+      <stop offset="100%" stop-color="#000000" stop-opacity="0" />
+    </radialGradient>
+    <radialGradient id="lobe11">
+      <stop offset="0%" stop-color="#ffffff" stop-opacity="1" />
+      <stop offset="25%" stop-color="#ffffff" stop-opacity="0.8438" />
+      <stop offset="50%" stop-color="#ffffff" stop-opacity="0.5" />
+      <stop offset="75%" stop-color="#ffffff" stop-opacity="0.1562" />
+      <stop offset="100%" stop-color="#ffffff" stop-opacity="0" />
+    </radialGradient>
+    <radialGradient id="lobe12">
+      <stop offset="0%" stop-color="#000000" stop-opacity="1" />
+      <stop offset="25%" stop-color="#000000" stop-opacity="0.8438" />
+      <stop offset="50%" stop-color="#000000" stop-opacity="0.5" />
+      <stop offset="75%" stop-color="#000000" stop-opacity="0.1562" />
+      <stop offset="100%" stop-color="#000000" stop-opacity="0" />
+    </radialGradient>
+    <radialGradient id="lobe13">
+      <stop offset="0%" stop-color="#ffffff" stop-opacity="1" />
+      <stop offset="25%" stop-color="#ffffff" stop-opacity="0.8438" />
+      <stop offset="50%" stop-color="#ffffff" stop-opacity="0.5" />
+      <stop offset="75%" stop-color="#ffffff" stop-opacity="0.1562" />
+      <stop offset="100%" stop-color="#ffffff" stop-opacity="0" />
+    </radialGradient>
   </defs>
   <rect width="473.39" height="792" fill="url(#fade)" />
+  <ellipse cx="178.803" cy="36.8385" rx="21.4022" ry="39.2684" fill="url(#lobe0)" />
+  <ellipse cx="185.074" cy="103.706" rx="32.3328" ry="73.2719" fill="url(#lobe1)" />
+  <ellipse cx="174.553" cy="152.72" rx="15.6508" ry="30.5211" fill="url(#lobe2)" />
+  <ellipse cx="192.921" cy="183.729" rx="33.8838" ry="100.423" fill="url(#lobe3)" />
+  <ellipse cx="178.437" cy="269.455" rx="26.8839" ry="77.4345" fill="url(#lobe4)" />
+  <ellipse cx="184.112" cy="321.334" rx="24.5258" ry="72.0424" fill="url(#lobe5)" />
+  <ellipse cx="178.277" cy="376.876" rx="21.507" ry="40.0702" fill="url(#lobe6)" />
+  <ellipse cx="191.082" cy="427.227" rx="25.6555" ry="71.6267" fill="url(#lobe7)" />
+  <ellipse cx="175.966" cy="486.58" rx="32.9642" ry="85.7342" fill="url(#lobe8)" />
+  <ellipse cx="189.925" cy="555.7" rx="27.2046" ry="62.5251" fill="url(#lobe9)" />
+  <ellipse cx="172.349" cy="587.231" rx="33.041" ry="72.5412" fill="url(#lobe10)" />
+  <ellipse cx="193.353" cy="659.445" rx="25.1025" ry="57.5405" fill="url(#lobe11)" />
+  <ellipse cx="171.889" cy="713.696" rx="17.3292" ry="41.7468" fill="url(#lobe12)" />
+  <ellipse cx="182.707" cy="775.034" rx="16.8918" ry="48.9149" fill="url(#lobe13)" />
 </svg>

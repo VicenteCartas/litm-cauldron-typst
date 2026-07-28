@@ -234,7 +234,7 @@ the full setup can select them without page-local filename knowledge.
 | `rules.disclaimer` | `disclaimer-rule.png` | Showcase disclaimer page | Original faint rule SVG |
 | `rules.challenge_divider` | `icons/challenge-divider.png` | Challenge/add-on and page-31 divisions | Original wide divider SVG |
 | `rules.thaumaturgy_separator` | `separator.png` | Thaumaturgy card | Original wavy separator SVG |
-| `frames.cover` | `Cover frame.png` | `cover-page(frame:)` | Original generic ornamental frame SVG; never trace the official frame |
+| `frames.cover` | `Cover frame.png` | `cover-page(frame:)` | `none`; the official frame is an ornate hand-drawn vine border and a geometric substitute reads as an unrelated box over the cover |
 | `frames.trope_card` | `trope-card-paper.png` | `trope-card(texture:)` | Original paper-card SVG; existing plain panel remains fallback |
 | `frames.thaumaturgy_card` | `card-frame.png` | Showcase thaumaturgy card | Original generic frame SVG |
 | `frames.narration_tall` | `narration-box-tall.png` | Tall `narration(bg:)` variant | Original tall frame SVG |
@@ -249,7 +249,8 @@ the full setup can select them without page-local filename knowledge.
 | `branding.litm_light` | `Legend in the Mist logo white.png` | `cover-page` | `none`; render a labelled slot or omit |
 
 The provider does not make branding mandatory. Portable files must not recreate
-the official wordmarks.
+the official wordmarks. `frames.cover` is likewise `none`: `cover-page` skips the
+frame and shows the background with the central art slot.
 
 ## User-supplied illustrations
 
@@ -312,8 +313,9 @@ not new public configuration concepts.
 
 The complete schema now lives in `src/assets.typ`:
 
-- `portable-assets` is public and maps all 91 non-branding roles to original,
-  package-owned SVG paths. The four official wordmark roles remain `none`.
+- `portable-assets` is public and maps all 90 substitutable non-branding roles to
+  original, package-owned SVG paths. The four official wordmark roles and the
+  cover frame remain `none`.
 - `litm-book` defaults to `portable-assets`.
 - Setup writes the shape-identical project-owned `assets/full.typ`, using
   resolved paths for all 95 full-fidelity files.
@@ -375,10 +377,10 @@ Verified combinations:
 
 ## Step 7 portable visual catalog
 
-`scripts/build-portable-assets.py` deterministically generates 91 SVG files
-under `assets/portable/`, one for every non-branding provider value. The files
-are committed because Universe cannot run a setup hook. `--check` verifies that
-the committed catalog matches the generator.
+`scripts/build-portable-assets.py` deterministically generates 90 SVG files
+under `assets/portable/`, one for every substitutable non-branding provider
+value. The files are committed because Universe cannot run a setup hook.
+`--check` verifies that the committed catalog matches the generator.
 
 The catalog includes generic papers, rules, icons, card frames, banners,
 flourishes, a constellation diagram, 11 transition masks, the location band,
@@ -393,7 +395,7 @@ distinctive botanical decoration, and source torn-paper contours remain absent.
 The generator and SVGs are covered by the repository MIT license, documented
 in `assets/portable/README.md` and in each SVG's metadata.
 
-Validation covers all 91 files as XML, a one-to-one provider/path comparison,
+Validation covers all 90 files as XML, a one-to-one provider/path comparison,
 a deterministic regeneration check, a complete two-page Typst contact-sheet
 render from a copied package, and live package use of the footer/H3 rule,
 weakness chevron, narration frame, and a transition mask.
@@ -455,25 +457,26 @@ subsumes the representative-page checks performed after each shared migration.
 ## Step 11 Universe source layer
 
 The package-specific source files live under `universe/`: `typst.toml`,
-`README.md`, `template/main.typ`, and `thumbnail.typ`. The working package spec
-is `@preview/mistbound-litm:0.1.0`; Step 13 still performs the final name search
-and coordinated rename. The starter uses that absolute versioned import and
-selects `portable-assets` plus `portable-fonts` explicitly.
+`README.md`, `LICENSE-MIT-0.txt`, `template/main.typ`, `thumbnail.typ`, and
+`thumbnail.png`. The final package spec is `@preview/soulguard-litm:0.1.0`. The
+`soulguard` prefix identifies Soul Guardian Games across future RPG templates,
+while `litm` identifies this template's target game. The starter uses that
+absolute versioned import and selects `portable-assets` plus `portable-fonts`
+explicitly.
 
-`thumbnail.typ` includes the starter directly, so Step 15 will render exactly
+`thumbnail.typ` includes the starter directly, so the thumbnail renders exactly
 what initialization produces. A manually assembled preview package containing
-only the shared runtime, portable SVGs, metadata, template, and license passes
+only the shared runtime, portable SVGs, metadata, template, and licenses passes
 both direct compilation and `typst init`. The initialized project contains one
 `main.typ` and compiles to one page with system fonts disabled and no warnings.
-The final thumbnail image is intentionally deferred to Step 15.
 
 ## Step 12 generated distribution
 
 `scripts/build-universe-package.py` assembles an explicit allowlist into the
-ignored `dist/universe/` directory. Before Step 15, the deterministic bundle is
-104 files and 190,653 bytes: shared runtime, 91 portable SVGs, Universe
-metadata, starter, thumbnail source, and license. If `universe/thumbnail.png`
-exists, the builder copies it byte-for-byte as the only permitted PNG.
+ignored `dist/universe/` directory. The deterministic bundle is 105 files and
+640,987 bytes: shared runtime, 90 portable SVGs, Universe metadata, starter,
+thumbnail source and PNG, and two license files. The builder copies
+`universe/thumbnail.png` byte-for-byte as the only permitted PNG.
 
 The builder validates the manifest, exact versioned imports, source tree shape,
 portable SVG count, UTF-8 text, and package-relative paths before writing.
@@ -484,4 +487,64 @@ restores the exact source-derived bundle.
 
 The generated package passes direct starter and thumbnail-source compilation,
 local `typst init`, and initialized compilation with system fonts disabled and
-no warnings. The thumbnail PNG and submission-size checks remain Step 15.
+no warnings.
+
+## Step 14 license split
+
+The Universe manifest declares `MIT AND MIT-0`, following Typst's guidance for
+licenses that apply selectively to different package files. The repository MIT
+`LICENSE` covers `lib.typ`, `src/`, `assets/portable/`, package metadata, and
+documentation. `LICENSE-MIT-0.txt` covers only `template/main.typ`, which starts
+with `SPDX-License-Identifier: MIT-0`.
+
+The package README maps both licenses to their file sets and explains that the
+copied starter requires neither attribution nor inclusion of the license text.
+The builder requires both license texts, the exact manifest expression, the
+starter SPDX header, and the README mapping. Synthetic mutations for a missing
+MIT-0 file, an `OR` expression, a missing SPDX header, and an undocumented split
+are all rejected.
+
+`typst init` copies only the MIT-0-marked `main.typ`; it does not copy either
+license file into the user's project. The initialized file retains its SPDX
+header and compiles without warnings.
+
+## Step 15 final thumbnail
+
+`universe/thumbnail.png` is a lossless 1275×1650 RGBA PNG rendered at 150 PPI
+from a freshly initialized portable project. It is 167,683 bytes, well below
+the 3 MiB limit, and its 1650-pixel long edge exceeds the 1080-pixel minimum.
+
+Independent 150 PPI renders from `thumbnail.typ` and from a fresh `typst init`
+project are byte-for-byte and pixel-for-pixel identical to the committed PNG.
+Their RGBA pixel SHA-256 is
+`d41c8870fd9cc5b94d6e3f9f9f0b3b0c2192629ef47abf1f79770bfc9002f548`.
+All renders use embedded fonts only and emit no warnings.
+
+The builder now requires the PNG and validates its signature, IHDR dimensions,
+long edge, file size, and isolation from runtime Typst files. Synthetic tests
+confirm rejection of a missing, malformed, undersized, oversized, or
+runtime-referenced thumbnail.
+
+## Step 16 release matrix
+
+`scripts/test-universe-package.py` runs the complete clone and Universe matrix
+in isolated temporary directories. The shared fixtures under `tests/universe/`
+exercise every asset-backed exported component; portable and full modes compile
+the same fixture bodies and differ only in their provider/profile configuration.
+
+The final matrix passes with these results:
+
+- Clone starter: 1 page; full showcase: 41 pages.
+- Package import without fonts or project assets: 1 page.
+- Empty-directory `typst init` plus embedded-font compilation: 1 page.
+- Portable provider smoke: 5 flow pages plus 7 constructor pages.
+- Full provider smoke: the same 5 flow pages plus 7 constructor pages.
+- Project-owned `path("assets/test-art.svg")` through package
+  `transition-art`: 1 page.
+- Bundle isolation: 106 files, 359,803 bytes, with no fonts, full assets,
+  private references, scripts, tests, or restricted file types.
+- Both README Typst examples use `@preview/soulguard-litm:0.1.0` and compile to
+  one page each.
+
+The runner rejects Typst warnings and requires `dist/universe/` to pass the
+deterministic builder's `--check` before package tests begin.

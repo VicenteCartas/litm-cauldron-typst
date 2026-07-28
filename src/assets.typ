@@ -91,7 +91,10 @@
     journey_notes: _portable("frames/journey-notes.svg"),
     vignette_card: _portable("frames/vignette-card.svg"),
     vignette_panel: _portable("frames/vignette-panel.svg"),
-    cover: _portable("frames/cover.svg"),
+    // The official cover frame is an ornate hand-drawn vine border. A geometric
+    // substitute reads as an unrelated box over the cover, so portable mode shows
+    // the background and the art slot without one.
+    cover: none,
     trope_card: _portable("frames/trope-card.svg"),
     thaumaturgy_card: _portable("frames/thaumaturgy-card.svg"),
   ),

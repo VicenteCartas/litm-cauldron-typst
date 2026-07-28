@@ -2,8 +2,8 @@
 """Build the redistributable Typst Universe package into ``dist/universe``.
 
 The bundle is assembled from an explicit allowlist. It contains the shared
-runtime, original portable SVGs, Universe metadata/template files, and license.
-The thumbnail PNG is copied automatically once Step 15 creates it.
+runtime, original portable SVGs, Universe metadata/template files, licenses,
+and the final template thumbnail.
 
 Usage:
     python scripts/build-universe-package.py
@@ -31,16 +31,21 @@ RUNTIME_FILES = (
     "spacing.typ",
 )
 UNIVERSE_REQUIRED = (
+    "LICENSE-MIT-0.txt",
     "README.md",
+    "thumbnail.png",
     "thumbnail.typ",
     "typst.toml",
     "template/main.typ",
 )
-UNIVERSE_OPTIONAL = ("thumbnail.png",)
-PORTABLE_SVG_COUNT = 91
+PORTABLE_SVG_COUNT = 90
+THUMBNAIL_MIN_EDGE = 1080
+THUMBNAIL_MAX_BYTES = 3 * 1024 * 1024
+PNG_SIGNATURE = b"\x89PNG\r\n\x1a\n"
 
 ROOT_BUNDLE_FILES = {
     "LICENSE",
+    "LICENSE-MIT-0.txt",
     "README.md",
     "lib.typ",
     "thumbnail.typ",
@@ -108,9 +113,8 @@ def _validate_source_trees() -> list[Path]:
 
     universe_files = _relative_files(ROOT / "universe")
     required = set(UNIVERSE_REQUIRED)
-    optional = set(UNIVERSE_OPTIONAL)
     missing = sorted(required - universe_files)
-    unexpected = sorted(universe_files - required - optional)
+    unexpected = sorted(universe_files - required)
     if missing or unexpected:
         raise BuildError(
             "unexpected universe/ contract; "
@@ -161,6 +165,7 @@ def _collect_sources() -> dict[PurePosixPath, Path]:
         relative = source.relative_to(ROOT / "assets" / "portable")
         _add(sources, PurePosixPath("assets/portable") / relative.as_posix(), source)
     _add(sources, "typst.toml", ROOT / "universe" / "typst.toml")
+    _add(sources, "LICENSE-MIT-0.txt", ROOT / "universe" / "LICENSE-MIT-0.txt")
     _add(sources, "README.md", ROOT / "universe" / "README.md")
     _add(sources, "thumbnail.typ", ROOT / "universe" / "thumbnail.typ")
     _add(
@@ -168,14 +173,45 @@ def _collect_sources() -> dict[PurePosixPath, Path]:
         "template/main.typ",
         ROOT / "universe" / "template" / "main.typ",
     )
-    thumbnail = ROOT / "universe" / "thumbnail.png"
-    if thumbnail.is_file():
-        _add(sources, "thumbnail.png", thumbnail)
+    _add(sources, "thumbnail.png", ROOT / "universe" / "thumbnail.png")
     return sources
 
 
 def _strip_typst_comments(text: str) -> str:
     return "\n".join(line.split("//", 1)[0] for line in text.splitlines())
+
+
+def _validate_thumbnail(files: dict[PurePosixPath, bytes]) -> None:
+    try:
+        data = files[PurePosixPath("thumbnail.png")]
+    except KeyError as error:
+        raise BuildError("bundle is missing thumbnail.png") from error
+    if len(data) >= THUMBNAIL_MAX_BYTES:
+        raise BuildError(
+            f"thumbnail.png must be smaller than {THUMBNAIL_MAX_BYTES} bytes"
+        )
+    if len(data) < 29 or data[:8] != PNG_SIGNATURE or data[12:16] != b"IHDR":
+        raise BuildError("thumbnail.png must be a valid PNG with an IHDR chunk")
+    width = int.from_bytes(data[16:20], "big")
+    height = int.from_bytes(data[20:24], "big")
+    if width <= 0 or height <= 0:
+        raise BuildError("thumbnail.png has invalid dimensions")
+    if max(width, height) < THUMBNAIL_MIN_EDGE:
+        raise BuildError(
+            f"thumbnail.png long edge must be at least {THUMBNAIL_MIN_EDGE}px, "
+            f"found {width}x{height}"
+        )
+    for path in (
+        PurePosixPath("lib.typ"),
+        PurePosixPath("template/main.typ"),
+        *(PurePosixPath("src") / name for name in RUNTIME_FILES),
+    ):
+        try:
+            active = _strip_typst_comments(files[path].decode("utf-8"))
+        except (KeyError, UnicodeDecodeError) as error:
+            raise BuildError(f"cannot inspect runtime thumbnail references: {path}") from error
+        if "thumbnail.png" in active:
+            raise BuildError(f"runtime file must not reference thumbnail.png: {path}")
 
 
 def _validate_manifest(files: dict[PurePosixPath, bytes]) -> None:
@@ -203,6 +239,8 @@ def _validate_manifest(files: dict[PurePosixPath, bytes]) -> None:
         raise BuildError("package entrypoint must be lib.typ")
     if package["compiler"] != "0.15.0":
         raise BuildError("package compiler must remain 0.15.0")
+    if package["license"] != "MIT AND MIT-0":
+        raise BuildError("package license must be the SPDX expression MIT AND MIT-0")
     expected_template = {
         "path": "template",
         "entrypoint": "main.typ",
@@ -216,12 +254,33 @@ def _validate_manifest(files: dict[PurePosixPath, bytes]) -> None:
     spec = f'@preview/{package["name"]}:{package["version"]}'
     starter = files[PurePosixPath("template/main.typ")].decode("utf-8")
     readme = files[PurePosixPath("README.md")].decode("utf-8")
+    mit = files[PurePosixPath("LICENSE")].decode("utf-8")
+    mit0 = files[PurePosixPath("LICENSE-MIT-0.txt")].decode("utf-8")
     if f'#import "{spec}": *' not in starter:
         raise BuildError(f"template/main.typ must import {spec} absolutely")
     if spec not in readme:
         raise BuildError(f"README.md must use the exact package spec {spec}")
     if "../lib.typ" in starter or "@local/" in starter:
         raise BuildError("template/main.typ contains a local or relative package import")
+    if not starter.startswith("// SPDX-License-Identifier: MIT-0"):
+        raise BuildError("template/main.typ must begin with the MIT-0 SPDX header")
+    if not mit.startswith("MIT License"):
+        raise BuildError("LICENSE must contain the MIT license")
+    if not mit0.startswith("MIT No Attribution"):
+        raise BuildError("LICENSE-MIT-0.txt must contain the MIT No Attribution license")
+    if "The above copyright notice" in mit0:
+        raise BuildError("LICENSE-MIT-0.txt contains the attribution condition from MIT")
+    for token in (
+        "`lib.typ`",
+        "`src/`",
+        "`assets/portable/`",
+        "`template/main.typ`",
+        "`LICENSE`",
+        "`LICENSE-MIT-0.txt`",
+        "`MIT AND MIT-0`",
+    ):
+        if token not in readme:
+            raise BuildError(f"README.md must explain the license split using {token}")
 
 
 def _validate_bundle(files: dict[PurePosixPath, bytes]) -> None:
@@ -230,6 +289,7 @@ def _validate_bundle(files: dict[PurePosixPath, bytes]) -> None:
 
     required_paths = {
         PurePosixPath("LICENSE"),
+        PurePosixPath("LICENSE-MIT-0.txt"),
         PurePosixPath("README.md"),
         PurePosixPath("lib.typ"),
         PurePosixPath("thumbnail.typ"),
@@ -285,6 +345,7 @@ def _validate_bundle(files: dict[PurePosixPath, bytes]) -> None:
                 raise BuildError(f"forbidden local reference {token!r} in {path}")
 
     _validate_manifest(files)
+    _validate_thumbnail(files)
 
 
 def _source_bytes(sources: dict[PurePosixPath, Path]) -> dict[PurePosixPath, bytes]:
@@ -351,10 +412,9 @@ def main() -> int:
             _write(expected)
             action = "Built"
         size = sum(len(data) for data in expected.values())
-        thumbnail = "included" if PurePosixPath("thumbnail.png") in expected else "deferred"
         print(
             f"{action} dist/universe: {len(expected)} files, "
-            f"{size} bytes, thumbnail {thumbnail}"
+            f"{size} bytes, thumbnail included"
         )
         return 0
     except BuildError as error:

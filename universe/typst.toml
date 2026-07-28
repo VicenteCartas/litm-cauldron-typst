@@ -1,12 +1,11 @@
 # Source manifest for the generated Typst Universe package.
-# The working package name is finalized in migration Step 13.
 
 [package]
-name = "mistbound-litm"
+name = "soulguard-litm"
 version = "0.1.0"
 entrypoint = "lib.typ"
-authors = ["Vicente Cartas Espinel <@VicenteCartas>"]
-license = "MIT"
+authors = ["Soul Guardian Games"]
+license = "MIT AND MIT-0"
 description = "Create unofficial Legend in the Mist supplements."
 keywords = ["ttrpg", "legend-in-the-mist", "mist-engine", "community-content"]
 categories = ["fun"]

@@ -32,12 +32,14 @@
 #let mustard = rgb("#6e5a34")
 
 // --- Tag highlighter fills (the marker swipe behind tag words) --------------
-// Pre-tinted to the visible on-page value so `highlight(fill: ...)` matches.
-#let tag-yellow = rgb("#e7d182") // power tag (yellow)  ~Yellow Tag @50%
-#let tag-yellow-dark = rgb("#af966a") // yellow tag marker as it reads on a dark bg (p37)
-#let tag-green = rgb("#bccdb0") // green tag / status  ~Green Tag (measured)
-#let tag-red = rgb("#d3aaa0") // story tag (red)     ~RED @40%
-#let tag-orange = rgb("#ecb985") // weakness tag        ~Weakness @80% (measured)
+// The source draws these as opaque underline strokes, so the value declared in
+// the reference PDF and the value it renders to agree within a rounding step.
+// Each one below is that measured colour.
+#let tag-yellow = rgb("#efd693") // power tag (yellow)
+#let tag-yellow-dark = rgb("#957338") // the same marker over the dark p37 banner
+#let tag-green = rgb("#bccdb0") // green tag / status
+#let tag-red = rgb("#d1a18d") // story tag (red)
+#let tag-orange = rgb("#ecb985") // weakness tag
 #let tag-negative = rgb("#c8a24e") // negative / inverted
 
 // --- Paper & panels ---------------------------------------------------------

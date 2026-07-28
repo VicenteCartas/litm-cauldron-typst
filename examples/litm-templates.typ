@@ -720,8 +720,11 @@
     let content = block(width: card-w - 34pt, {
       set align(center)
       set par(leading: 0.5em, justify: false)
+      // The source marks tags with an InDesign underline of ABSOLUTE weight -- 9pt
+      // centred 3pt above the baseline -- so the band is a fixed +7.5pt..-1.5pt at
+      // every text size, not a cap-height band that would grow with this 19pt title.
       block(below: 0.3em, highlight(
-        fill: colors.tag_yellow, extent: 1.5pt, top-edge: "cap-height", bottom-edge: -1.5pt, radius: 0pt,
+        fill: colors.tag_yellow, extent: 1.5pt, top-edge: 7.5pt, bottom-edge: -1.5pt, radius: 0pt,
       )[#text(font: fonts.display, weight: weights.medium, style: "italic", size: 19pt, fill: colors.ink)[\[Main tag\]]])
       // The constellation's top star-glow rises up behind the Main tag (the source
       // overlaps them), and its bottom glow overlaps the weakness line -- so both

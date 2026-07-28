@@ -210,7 +210,7 @@
     // 4.252, centred). The measured card advances title->power ~31pt, so the title owns a
     // big `below`; the sections are 11pt "Base Tags" at 13pt leading, all centred.
     block(above: 0pt, below: 13pt, highlight(
-      fill: tag-yellow, extent: 1.5pt, top-edge: "cap-height", bottom-edge: -1.5pt, radius: 0pt,
+      fill: tag-yellow, extent: 1.5pt, top-edge: tag-band-top, bottom-edge: tag-band-bottom, radius: 0pt,
     )[#font-display(weight: w-medium, style: "italic", size: 19pt, fill: ink)[#power-title]])
     block(text(size: 11pt)[#power-tags.map(t => tag(t)).join([, ])])
     if weakness-tags.len() > 0 {
@@ -294,7 +294,7 @@
   let body = {
     set par(leading: 0.56em, justify: false)
     block(above: 0pt, below: 12pt, highlight(
-      fill: tag-yellow, extent: 1.5pt, top-edge: "cap-height", bottom-edge: -1.5pt, radius: 0pt,
+      fill: tag-yellow, extent: 1.5pt, top-edge: tag-band-top, bottom-edge: tag-band-bottom, radius: 0pt,
     )[#font-display(weight: w-medium, style: "italic", size: 19pt, fill: ink)[#power-title]])
     for p in power-tags {
       block(above: 0pt, below: 6pt, text(size: 11pt)[#tag(p)])
@@ -424,7 +424,7 @@
 // stay even; this mirrors the ~2 mm paragraph spacing of the InDesign source.
 #let rote(title: [Rote title], flavour: none, practitioners: none, description: none) = {
   block(below: 0.5em, highlight(
-    fill: tag-yellow, extent: 1.5pt, top-edge: "cap-height", bottom-edge: -1.5pt, radius: 0pt,
+    fill: tag-yellow, extent: 1.5pt, top-edge: tag-band-top, bottom-edge: tag-band-bottom, radius: 0pt,
   )[#font-display(style: "italic", weight: w-medium, size: 18pt, fill: ink)[#title]])
   set par(justify: false)
   if flavour != none { block(above: 0pt, below: 0.62em, text(size: 11pt, style: "italic")[#flavour]) }

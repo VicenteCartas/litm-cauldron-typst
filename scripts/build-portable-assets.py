@@ -8,6 +8,7 @@ committed so Typst Universe users do not need Python.
 from __future__ import annotations
 
 import argparse
+import math
 import sys
 import xml.etree.ElementTree as ET
 from pathlib import Path
@@ -100,23 +101,80 @@ def _paper(
     width: int,
     height: int,
     base: str,
-    fleck: str,
-    accent: str,
+    shade: str,
+    wash: str,
+    lift: str,
+    seed: int,
+    mottle: float = 1.0,
+    edge: float = 1.0,
 ) -> ET.Element:
+    """Warm page ground: broad soft mottling plus a mild edge vignette.
+
+    Measured against the reference parchment at page scale, the variation is
+    mostly COARSE -- blurring at 60px still leaves a luma std of 3.7 against a
+    fine residual of 2.4 -- and the border sits about 5 levels darker than the
+    centre. Large soft blotches and a vignette therefore carry the impression.
+
+    The previous version tiled a 48-unit pattern of two dots and a wavy line
+    about 190 times across the page, which read as a regular grid of specks.
+    Genuine fine grain needs an feTurbulence filter, but svg2pdf rasterizes
+    filtered elements: one full-page background became a 2448x3168 PNG inside a
+    12 MB PDF, so it has no place in a package measured in kilobytes.
+
+    All three mottle tones are explicit because their contrast against the base
+    is what decides how strongly a blotch reads: white lifts a cream sheet almost
+    invisibly but blows holes in the dark journey paper. `mottle` and `edge` scale
+    the two effects, because the reference sheets differ widely -- the magic paper
+    carries roughly three times the book paper's coarse variation.
+    """
     root = _svg(width, height)
-    pattern = _add(
-        _defs(root),
-        "pattern",
-        id="grain",
-        width=48,
-        height=48,
-        patternUnits="userSpaceOnUse",
-    )
-    _add(pattern, "circle", cx=8, cy=11, r=1.2, fill=fleck, opacity=0.16)
-    _add(pattern, "circle", cx=34, cy=37, r=0.8, fill=fleck, opacity=0.12)
-    _add(pattern, "path", d="M3 31C14 28 25 34 43 29", fill="none", stroke=accent, stroke_width=0.7, opacity=0.1)
     _add(root, "rect", width=width, height=height, fill=base)
-    _add(root, "rect", width=width, height=height, fill="url(#grain)")
+    defs = _defs(root)
+    # Shared soft falloffs. These stay in the default objectBoundingBox units so
+    # one definition maps itself onto each blotch it fills. Sampling a smoothstep
+    # avoids the slope break that makes a plain ramp show a rim.
+    for gradient_id, colour in (("shade", shade), ("wash", wash), ("lift", lift)):
+        gradient = _add(defs, "radialGradient", id=gradient_id)
+        for sample in (0, 0.25, 0.5, 0.75, 1):
+            _add(
+                gradient,
+                "stop",
+                offset=f"{sample * 100:g}%",
+                stop_color=colour,
+                stop_opacity=round(1 - _smoothstep(sample), 4),
+            )
+    # Edge vignette: transparent through the middle, darkening into the corners.
+    vignette = _add(defs, "radialGradient", id="vignette")
+    for offset, opacity in ((0, 0.0), (58, 0.0), (80, 0.029), (100, 0.084)):
+        _add(vignette, "stop", offset=f"{offset}%", stop_color=shade, stop_opacity=round(opacity * edge, 4))
+
+    state = (seed * 2654435761 + 1013904223) % 2147483648
+
+    def draw() -> float:
+        nonlocal state
+        state = (state * 1103515245 + 12345) % 2147483648
+        return state / 2147483648
+
+    # Jittered rather than gridded: a blotch is placed anywhere in the page, and
+    # its size and aspect vary widely, so no spacing repeats across the sheet.
+    # Only the two low-contrast tones are scattered; `shade` is dark enough that a
+    # single blotch of it reads as a smudge, so it is kept for the vignette alone.
+    # Aspect stays near round for the same reason -- a long flat ellipse reads as
+    # a streak rather than uneven colour.
+    tones = ("wash", "lift", "lift", "wash", "lift", "wash")
+    for index in range(26):
+        radius = width * (0.09 + 0.21 * draw())
+        _add(
+            root,
+            "ellipse",
+            cx=round(width * (-0.05 + 1.1 * draw()), 2),
+            cy=round(height * (-0.04 + 1.08 * draw()), 2),
+            rx=round(radius, 2),
+            ry=round(radius * (0.7 + 0.75 * draw()), 2),
+            fill=f"url(#{tones[index % len(tones)]})",
+            opacity=round((0.04 + 0.08 * draw()) * mottle, 4),
+        )
+    _add(root, "rect", width=width, height=height, fill="url(#vignette)")
     return root
 
 
@@ -155,9 +213,18 @@ def _curved_rule(
 
 
 def _build_papers_and_rules(outputs: dict[str, str]) -> None:
-    _register(outputs, "papers/book.svg", _paper(612, 792, "#ece5da", "#8d745f", "#b5a28f"))
-    _register(outputs, "papers/magic.svg", _paper(612, 792, "#e4d8c8", "#72594b", "#9a7c66"))
-    _register(outputs, "papers/journey.svg", _paper(612, 792, "#302b28", "#c6ad8b", "#86715e"))
+    # Bases are lifted past the target tone because the mottling and vignette pull
+    # a sheet a few levels down (and the dark one up) on average.
+    #
+    # `mottle` stays low deliberately. Matching the reference's coarse variation
+    # exactly (the magic sheet measures a luma std of 10.3) produces obvious soft
+    # smudges, because the reference earns that figure with fine grain and fibre
+    # detail underneath, which vector drawing cannot supply. Kept subtle, the
+    # blotches read as uneven paper; pushed to the measured strength they read as
+    # a blurred gradient. The vignette carries most of the aged impression.
+    _register(outputs, "papers/book.svg", _paper(612, 792, "#f1ebe0", "#8d745f", "#b5a28f", "#ffffff", 11))
+    _register(outputs, "papers/magic.svg", _paper(612, 792, "#f7e7cd", "#9a7346", "#c2a071", "#fff8ea", 29, mottle=1.15, edge=1.9))
+    _register(outputs, "papers/journey.svg", _paper(612, 792, "#282218", "#140f09", "#6b5a3f", "#a08a63", 53, mottle=1.0, edge=0.9))
 
     rule_specs = (
         ("footer.svg", 600, 18, "#ffffff", 1, 3.2, False),
@@ -182,46 +249,208 @@ def _build_papers_and_rules(outputs: dict[str, str]) -> None:
         )
 
 
-def _star_points(center_x: float, center_y: float, outer: float, inner: float) -> str:
-    points: list[str] = []
-    for index in range(8):
-        radius = outer if index % 2 == 0 else inner
-        angle_points = (
-            (center_x, center_y - radius),
-            (center_x + radius, center_y),
-            (center_x, center_y + radius),
-            (center_x - radius, center_y),
-        )
-        point_x, point_y = angle_points[index // 2] if index % 2 == 0 else (
-            center_x + (inner if index in (1, 3) else -inner),
-            center_y + (-inner if index in (1, 7) else inner),
-        )
-        points.append(f"{point_x:g},{point_y:g}")
-    return " ".join(points)
+# --- Icons -------------------------------------------------------------------
+# The reference icon set is drawn as flat solid silhouettes, not thin outlines,
+# and every glyph has its own aspect ratio. `icon()` places art at a fixed
+# HEIGHT, so the aspect decides how wide a glyph sits in a line of text; each
+# substitute below is built to the weight and proportions of the glyph it
+# replaces. Interior detail is a real hole (fill-rule evenodd) so the icons work
+# on parchment and on the dark coloured bars alike.
+ICON_GOLD = "#ecc38a"
+ICON_STAR = "#dc9228"
+ICON_LAVENDER = "#ada6b7"
+ICON_SKULL = "#3a3059"
+ICON_LEATHER = "#8a4c46"
+ICON_STONE = "#8b827b"
+ICON_STEEL = "#6d6e70"
+ICON_BARK = "#4f311d"
+ICON_MOSS = "#6d5933"
+ICON_RUST = "#a13d29"
+ICON_WOOD = "#8d7464"
+ICON_INK = "#000000"
+MIGHT_COLORS = {"origin": "#4d8061", "adventure": "#7d3c3c", "greatness": "#5b5b91"}
+
+ICON_BOXES = {
+    "success": (24, 24),
+    "success-consequence": (24, 24),
+    "consequence": (24, 24),
+    "backpack": (21.8, 24),
+    "scratch": (20.2, 24),
+    "origin": (16.3, 24),
+    "adventure": (24, 23.3),
+    "greatness": (24, 21.1),
+    "skippable": (20.1, 24),
+    "solo-coop": (10.8, 24),
+    "core-revelation": (17.4, 24),
+    "lore-revelation": (19.7, 24),
+    "secret-torch": (9.8, 24),
+    "countdown-limit": (24, 23.4),
+    "limit-shield": (19.8, 24),
+}
+
+# Four-point sparkle with concave sides, and its left lobe pair on its own. The
+# left half stops short of the centre so the split diamond keeps the source's gap.
+_SPARKLE = "M12 3.9Q13.15 10.85 19.5 12 13.15 13.15 12 20.1 10.85 13.15 4.5 12 10.85 10.85 12 3.9Z"
+_SPARKLE_LEFT = "M11.6 3.9Q10.85 10.85 4.5 12 10.85 13.15 11.6 20.1Z"
+# Skull: cranium over a narrower jaw, with eye sockets, nose and tooth gaps cut out.
+_SKULL = (
+    "M11.95 6.35c-3.25 0-5.7 2.35-5.7 5.6 0 1.3.45 2.45 1.2 3.3v2c0 .75.55 1.3 1.3 1.3h6.4"
+    "c.75 0 1.3-.55 1.3-1.3v-2c.75-.85 1.2-2 1.2-3.3 0-3.25-2.45-5.6-5.7-5.6Z"
+    "M8.2 11.5a1.35 1.55 0 1 0 2.7 0 1.35 1.55 0 1 0-2.7 0Z"
+    "M13 11.5a1.35 1.55 0 1 0 2.7 0 1.35 1.55 0 1 0-2.7 0Z"
+    "M11.95 13.8l-.85 1.6h1.7Z"
+    "M10.15 16.3h.6v2.25h-.6ZM13.15 16.3h.6v2.25h-.6Z"
+)
+_SKULL_RIGHT = (
+    "M11.95 6.35c3.25 0 5.7 2.35 5.7 5.6 0 1.3-.45 2.45-1.2 3.3v2c0 .75-.55 1.3-1.3 1.3h-3.2Z"
+    "M13 11.5a1.35 1.55 0 1 0 2.7 0 1.35 1.55 0 1 0-2.7 0Z"
+    "M11.95 13.8v1.6h.85Z"
+    "M13.15 16.3h.6v2.25h-.6Z"
+)
+
+
+def _rounded_diamond(half: float, radius: float) -> str:
+    """Diamond centred on (12, 12) with rounded corners, traced clockwise."""
+    inset = radius / math.sqrt(2)
+    near, far = 12 - half + inset, 12 + half - inset
+    arc = f"A{radius:g} {radius:g} 0 0 1"
+    return (
+        f"M{12 + inset:g} {near:g}"
+        f"L{far:g} {12 - inset:g}{arc} {far:g} {12 + inset:g}"
+        f"L{12 + inset:g} {far:g}{arc} {12 - inset:g} {far:g}"
+        f"L{near:g} {12 + inset:g}{arc} {near:g} {12 - inset:g}"
+        f"L{12 - inset:g} {near:g}{arc} {12 + inset:g} {near:g}Z"
+    )
+
+
+def _diamond(parent: ET.Element, ring: str, interior: float) -> None:
+    """Diamond badge: a coloured ring around a translucent white panel.
+
+    The ring is a real annulus so the panel composites over the page, not over the
+    ring colour -- filling a solid diamond behind it tints the panel.
+    """
+    outer = _rounded_diamond(12, 3)
+    inner = _rounded_diamond(12 - math.sqrt(2), 2.4)
+    _add(parent, "path", d=inner, fill="#ffffff", fill_opacity=interior)
+    _add(parent, "path", d=outer + inner, fill=ring, fill_rule="evenodd")
 
 
 def _draw_success(parent: ET.Element) -> None:
-    _add(parent, "rect", x=4.5, y=4.5, width=15, height=15, rx=2, fill="#fff8ec", stroke="#b78236", stroke_width=1.6, transform="rotate(45 12 12)")
-    _add(parent, "polygon", points=_star_points(12, 12, 5.4, 2.1), fill="#d7922f")
+    _diamond(parent, ICON_GOLD, 0.64)
+    _add(parent, "path", d=_SPARKLE, fill=ICON_STAR)
 
 
 def _draw_consequence(parent: ET.Element) -> None:
-    _add(parent, "polygon", points="12,2.5 21,12 12,21.5 3,12", fill="#f7f1e8", stroke="#625c78", stroke_width=1.6)
-    _add(parent, "path", d="M12 6.5v7", fill="none", stroke="#4b4564", stroke_width=2.3, stroke_linecap="round")
-    _add(parent, "circle", cx=12, cy=17, r=1.3, fill="#4b4564")
+    _diamond(parent, ICON_LAVENDER, 0.51)
+    skull = _add(parent, "g", transform="translate(0 -0.45)")
+    _add(skull, "path", d=_SKULL, fill=ICON_SKULL, fill_rule="evenodd")
+
+
+def _draw_success_consequence(parent: ET.Element) -> None:
+    """One diamond split down the middle: sparkle on the left, skull on the right."""
+    _diamond(parent, ICON_LAVENDER, 0.58)
+    _add(parent, "path", d=_SPARKLE_LEFT, fill=ICON_STAR)
+    skull = _add(parent, "g", transform="translate(0.4 -0.45)")
+    _add(skull, "path", d=_SKULL_RIGHT, fill=ICON_SKULL, fill_rule="evenodd")
+
+
+def _claw(x0: float, y0: float, x1: float, y1: float, half_width: float, bow: float) -> str:
+    """A tapered sliver between two points, bowed sideways like a claw mark."""
+    mid_x, mid_y = (x0 + x1) / 2, (y0 + y1) / 2
+    span = math.hypot(x1 - x0, y1 - y0)
+    normal_x, normal_y = -(y1 - y0) / span, (x1 - x0) / span
+    near = (mid_x + normal_x * half_width + bow, mid_y + normal_y * half_width)
+    far = (mid_x - normal_x * half_width + bow, mid_y - normal_y * half_width)
+    return (
+        f"M{x0:g} {y0:g}Q{near[0]:g} {near[1]:g} {x1:g} {y1:g}"
+        f"Q{far[0]:g} {far[1]:g} {x0:g} {y0:g}Z"
+    )
+
+
+def _draw_torch(parent: ET.Element) -> None:
+    """Torch drawn in a 9.8 x 24 box; the flame reads above a tapered handle."""
+    _add(parent, "path", d="M2.5 13.4h4.8l-.8 4.6.7 5.4H2.6l.7-5.4Z", fill=ICON_WOOD)
+    _add(
+        parent,
+        "path",
+        d=(
+            "M5.9 1.2c.5 2.5-.4 3.8-1.5 5.1-.8 1-1.5 1.8-1.5 2.9 0 .5.2 1 .4 1.4"
+            "-1.2-.5-1.9-1.7-1.9-3.1 0-.8.2-1.6.6-2.3C1 6.3.5 7.7.5 9.3"
+            "c0 2.7 2 4.4 4.4 4.4s4.4-1.7 4.4-4.4c0-3-2.2-6-3.4-8.1Z"
+        ),
+        fill=ICON_RUST,
+    )
+    _add(
+        parent,
+        "path",
+        d=(
+            "M5.2 5.6c1.1 1.5 1.7 2.6 1.7 3.6 0 1.2-.8 2-2 2s-2-.8-2-2"
+            "c0-1.1.7-1.8 1.1-2.7.2.5.3.9.3 1.4.3-.8.6-1.5.9-2.3Z"
+        ),
+        fill=ICON_STAR,
+    )
 
 
 def _draw_might(parent: ET.Element, kind: str, color: str) -> None:
     if kind == "origin":
-        _add(parent, "path", d="M12 21V11C12 6 16 3.5 20 4c-.4 4.5-3.1 8-8 8", fill="none", stroke=color, stroke_width=2, stroke_linecap="round", stroke_linejoin="round")
-        _add(parent, "path", d="M12 15C9 10 6 8 3 8.5c.2 4 3 7 9 7", fill="none", stroke=color, stroke_width=2, stroke_linecap="round")
-    elif kind == "adventure":
-        _add(parent, "path", d="M4 19 18.5 4.5M5.5 5.5 20 20", fill="none", stroke=color, stroke_width=2.2, stroke_linecap="round")
-        _add(parent, "path", d="m16 4 4-1-1 4M4 17l-1 4 4-1M4 7 3 3l4 1M17 20l4 1-1-4", fill="none", stroke=color, stroke_width=1.6, stroke_linejoin="round")
-    else:
-        _add(parent, "path", d="M3 17 8 9l4 5 4-9 5 12v3H3z", fill="none", stroke=color, stroke_width=2, stroke_linejoin="round")
-        _add(parent, "circle", cx=8, cy=6.5, r=1.4, fill=color)
-        _add(parent, "circle", cx=16, cy=3.5, r=1.4, fill=color)
+        # Ovate leaf: bold midrib from the base tip, three veins branching into the
+        # wide side. Veins stop at the midrib edge; overlapping evenodd holes would
+        # cancel and fill the junction back in.
+        _add(
+            parent,
+            "path",
+            d=(
+                "M11.6 0.4C15.2 4.6 16.3 10.4 14.6 15.4 12.8 20.6 8 23.4 1.2 23.6"
+                "C1 17 3.4 10.4 7 5.4 8.4 3.4 10 1.7 11.6 0.4Z"
+                "M2.4 22.8C2.6 16.4 5 10 9.6 4.4l1.1.7C6.4 10.8 4.1 16.8 3.9 23Z"
+                "M3.85 17.37 8.28 16.11 8.54 17.02 4.11 18.28Z"
+                "M5.41 12.68 9.84 11.42 10.1 12.33 5.67 13.59Z"
+                "M7.57 8.52 12 7.26 12.26 8.17 7.83 9.43Z"
+            ),
+            fill=color,
+            fill_rule="evenodd",
+        )
+        return
+    if kind == "adventure":
+        # A sword and an arrow crossed at right angles, each drawn upright then turned.
+        # The guard sits well down the blade so it clears the arrow's fletching.
+        sword = _add(parent, "g", transform="rotate(-45 12 11.65)")
+        _add(sword, "path", d="M12 -0.5l1.8 3.9v12.2h-3.6V3.4Z", fill=color)
+        _add(sword, "rect", x=7.2, y=15.6, width=9.6, height=2.1, rx=0.8, fill=color)
+        _add(sword, "rect", x=10.8, y=17.7, width=2.4, height=3.4, fill=color)
+        _add(sword, "path", d="M10.2 21.1h3.6l-.6 2.7h-2.4Z", fill=color)
+        arrow = _add(parent, "g", transform="rotate(45 12 11.65)")
+        _add(arrow, "path", d="M12 -0.5l4.2 6.9H7.8Z", fill=color)
+        _add(arrow, "rect", x=10.9, y=5.9, width=2.2, height=17.9, fill=color)
+        _add(
+            arrow,
+            "path",
+            d="".join(
+                f"M8.6 {base:g}l3.4-2.6 3.4 2.6-1 1.4-2.4-1.8-2.4 1.8Z"
+                for base in (18.6, 21.2, 23.8)
+            ),
+            fill=color,
+        )
+        return
+    # Greatness: a three-peak crown with floating gems and a gem cut into the band.
+    _add(parent, "path", d="M3.4 17.6 2.1 7.2l5.2 4.4L12 4.4l4.7 7.2 5.2-4.4-1.3 10.4Z", fill=color)
+    _add(
+        parent,
+        "path",
+        d=(
+            "M4.6 16.4h14.8c.8 0 1.4.6 1.4 1.4v1.2c0 .8-.6 1.4-1.4 1.4H4.6"
+            "c-.8 0-1.4-.6-1.4-1.4v-1.2c0-.8.6-1.4 1.4-1.4Z"
+            "M12 16.9l1.3 1.5-1.3 1.5-1.3-1.5Z"
+        ),
+        fill=color,
+        fill_rule="evenodd",
+    )
+    _add(
+        parent,
+        "path",
+        d="M6.6 1l1.4 2-1.4 2-1.4-2ZM12 .2l1.5 2.1-1.5 2.1-1.5-2.1ZM17.4 1l1.4 2-1.4 2-1.4-2Z",
+        fill=color,
+    )
 
 
 def _draw_die(parent: ET.Element, face: int, offset_x: float = 0) -> None:
@@ -248,48 +477,103 @@ def _named_icon(name: str) -> ET.Element:
         root = _svg(24, 24)
         _draw_die(root, int(name[-1]))
         return root
-    if name == "success-consequence":
-        root = _svg(48, 24)
-        success_group = _add(root, "g", transform="translate(0 0)")
-        consequence_group = _add(root, "g", transform="translate(24 0)")
-        _draw_success(success_group)
-        _draw_consequence(consequence_group)
-        return root
 
-    root = _svg(24, 24)
-    stroke = "#4b4037"
+    root = _svg(*ICON_BOXES[name])
     if name == "success":
         _draw_success(root)
     elif name == "consequence":
         _draw_consequence(root)
+    elif name == "success-consequence":
+        _draw_success_consequence(root)
     elif name == "backpack":
-        _add(root, "rect", x=5, y=7, width=14, height=14, rx=4, fill="#d9c6a8", stroke=stroke, stroke_width=1.8)
-        _add(root, "path", d="M8 8V6c0-2 8-2 8 0v2M8 13h8M5 12H3v6h2M19 12h2v6h-2", fill="none", stroke=stroke, stroke_width=1.5, stroke_linecap="round")
+        _add(
+            root,
+            "path",
+            d=(
+                "M10.9 1.2c-1.9 0-3.2 1.3-3.2 3.2v1.8h1.9V4.4c0-.9.5-1.4 1.3-1.4s1.3.5 1.3 1.4"
+                "v1.8h1.9V4.4c0-1.9-1.3-3.2-3.2-3.2Z"
+            ),
+            fill=ICON_LEATHER,
+        )
+        _add(root, "rect", x=2.1, y=11.8, width=1.7, height=4.6, rx=0.8, fill=ICON_LEATHER)
+        _add(root, "rect", x=18, y=11.8, width=1.7, height=4.6, rx=0.8, fill=ICON_LEATHER)
+        _add(root, "path", d="M4.2 10V8.4c0-2.9 2.7-4.8 6.7-4.8s6.7 1.9 6.7 4.8V10Z", fill=ICON_LEATHER)
+        _add(
+            root,
+            "path",
+            d=(
+                "M4.2 11h13.4v8.6c0 1.5-1.2 2.7-2.7 2.7H6.9c-1.5 0-2.7-1.2-2.7-2.7Z"
+                "M5.4 15.6h11v1.1h-11Z"
+            ),
+            fill=ICON_LEATHER,
+            fill_rule="evenodd",
+        )
     elif name == "scratch":
-        _add(root, "path", d="M6 3 3 19M13 4 9 21M21 3 16 19", fill="none", stroke="#7d3c3d", stroke_width=2.3, stroke_linecap="round")
-    elif name in ("origin", "adventure", "greatness"):
-        _draw_might(root, name, stroke)
+        claws = (
+            (6.2, 2.4, 2.8, 20.4, 2.2, 1.8),
+            (10.4, 1.6, 6.4, 21.8, 2.9, 2.1),
+            (14.4, 2, 10.8, 21.6, 2.8, 2),
+            (18, 3.4, 15.2, 19.6, 2.1, 1.6),
+        )
+        _add(root, "path", d="".join(_claw(*claw) for claw in claws), fill=ICON_STONE)
+    elif name in MIGHT_COLORS:
+        _draw_might(root, name, MIGHT_COLORS[name])
     elif name == "skippable":
-        _add(root, "path", d="m3 5 7 7-7 7zM11 5l7 7-7 7zM21 5v14", fill="none", stroke=stroke, stroke_width=1.8, stroke_linejoin="round")
+        dagger = _add(root, "g", transform="rotate(45 10.05 12)")
+        _add(dagger, "rect", x=8.95, y=-1, width=2.2, height=4, rx=0.8, fill=ICON_BARK)
+        _add(dagger, "path", d="M5.35 3h9.4l-1.5 2.6H6.85Z", fill=ICON_BARK)
+        _add(
+            dagger,
+            "path",
+            d="M6.9 5.6h6.3l-1 13.4-2.15 6-2.15-6ZM9.6 7.4h.9l-.5 12.6-.4 1Z",
+            fill=ICON_STEEL,
+            fill_rule="evenodd",
+        )
     elif name == "solo-coop":
-        _add(root, "circle", cx=8, cy=8, r=3, fill="none", stroke=stroke, stroke_width=1.7)
-        _add(root, "circle", cx=17, cy=9, r=2.5, fill="none", stroke=stroke, stroke_width=1.7)
-        _add(root, "path", d="M2.5 21c.5-6 10.5-6 11 0M12 20c.7-4 8.5-4 9 0", fill="none", stroke=stroke, stroke_width=1.7, stroke_linecap="round")
-    elif name == "core-revelation":
-        _add(root, "circle", cx=12, cy=12, r=9, fill="none", stroke=stroke, stroke_width=1.5)
-        _add(root, "circle", cx=12, cy=12, r=4.5, fill="#d7922f")
-        _add(root, "circle", cx=12, cy=12, r=1.6, fill="#fff8ec")
-    elif name == "lore-revelation":
-        _add(root, "path", d="M3 5c4-1 7 .2 9 2v14c-2-2-5-3-9-2zM21 5c-4-1-7 .2-9 2v14c2-2 5-3 9-2z", fill="#eee4d5", stroke=stroke, stroke_width=1.5, stroke_linejoin="round")
-        _add(root, "path", d="M12 7v14", stroke=stroke, stroke_width=1.2)
+        # Same torch as `secret-torch`, proportionally broader like the reference pair.
+        _draw_torch(_add(root, "g", transform="scale(1.102 1)"))
     elif name == "secret-torch":
-        _add(root, "path", d="M9 10h6l-1 11h-4z", fill="#8b694c", stroke=stroke, stroke_width=1.4)
-        _add(root, "path", d="M12 10C6 7 9 2 12 3c3-2 6 4 0 7z", fill="#d7922f", stroke="#a25d2d", stroke_width=1.1)
+        _draw_torch(root)
+    elif name == "core-revelation":
+        _add(root, "rect", x=7.9, y=1.4, width=1.6, height=3, rx=0.7, fill=ICON_MOSS)
+        for bump_x, bump_y, bump_r in ((5.2, 6.2, 1.6), (8.7, 5, 1.7), (12.2, 6.2, 1.6)):
+            _add(root, "circle", cx=bump_x, cy=bump_y, r=bump_r, fill=ICON_MOSS)
+        _add(root, "path", d="M1.6 11.2c0-3.4 3.2-5.9 7.1-5.9s7.1 2.5 7.1 5.9c0 .7-.5 1.2-1.2 1.2H2.8c-.7 0-1.2-.5-1.2-1.2Z", fill=ICON_MOSS)
+        _add(root, "path", d="M8.7 22.6c-3.6 0-6.1-3-6.1-6.9 0-1.6.3-3 .8-4.3h10.6c.5 1.3.8 2.7.8 4.3 0 3.9-2.5 6.9-6.1 6.9Z", fill=ICON_BARK)
+    elif name == "lore-revelation":
+        # Perched crow: compact body up to the right, long tail sweeping down-left.
+        _add(root, "polygon", points="9.4,11.4 11.2,14.2 2,21.4 0.6,19.6", fill=ICON_INK)
+        _add(root, "rect", x=11.6, y=13.6, width=1, height=6.2, fill=ICON_INK)
+        _add(root, "rect", x=13.8, y=13.2, width=1, height=6.6, fill=ICON_INK)
+        _add(root, "rect", x=10.6, y=19.2, width=3.2, height=1, rx=0.5, fill=ICON_INK)
+        _add(root, "rect", x=12.8, y=18.8, width=3.2, height=1, rx=0.5, fill=ICON_INK)
+        _add(root, "polygon", points="12.4,7.6 16.8,4.8 15,10.4", fill=ICON_INK)
+        _add(root, "ellipse", cx=11.8, cy=11.2, rx=5.4, ry=3.2, transform="rotate(34 11.8 11.2)", fill=ICON_INK)
+        _add(root, "circle", cx=15.1, cy=5.7, r=2.5, fill=ICON_INK)
+        _add(root, "polygon", points="16.9,4.5 19.5,6 16.9,7.3", fill=ICON_INK)
     elif name == "countdown-limit":
-        _add(root, "path", d="M6 3h12M6 21h12M7 4c0 5 3 6 5 8-2 2-5 3-5 8M17 4c0 5-3 6-5 8 2 2 5 3 5 8", fill="none", stroke=stroke, stroke_width=1.8, stroke_linecap="round")
-        _add(root, "path", d="m9 7 3 4 3-4M9 18l3-4 3 4z", fill="#c08b4e")
+        _add(
+            root,
+            "path",
+            d="M16.6 19.4C8.4 20.4 2.6 15.9 4 10.6 5 6.6 11.4 8.6 17.6 6",
+            fill="none",
+            stroke=ICON_INK,
+            stroke_width=2.6,
+            stroke_linecap="round",
+        )
+        _add(root, "polygon", points="21.4,3.9 19.1,8.6 16.1,3.4", fill=ICON_INK)
     elif name == "limit-shield":
-        _add(root, "path", d="M12 2 21 6v6c0 5-3.5 8-9 10-5.5-2-9-5-9-10V6z", fill="#a13e29", stroke="#6f291e", stroke_width=1.6, stroke_linejoin="round")
+        # Tight crop like the reference badge, so it renders at the same size. The
+        # top is an arch peaking at the centre, then straight sides tapering to a point.
+        _add(
+            root,
+            "path",
+            d=(
+                "M0.25 4.3C3.4 3.9 7.2 2.6 9.9 0.2 12.6 2.6 16.4 3.9 19.55 4.3V13.2"
+                "c-.6 4.6-4.3 8.3-9.65 10.8C4.55 21.5.85 17.8.25 13.2Z"
+            ),
+            fill=ICON_RUST,
+        )
     else:
         raise RuntimeError(f"unhandled named icon: {name}")
     return root
@@ -305,22 +589,52 @@ def _build_icons(outputs: dict[str, str]) -> None:
     for name in named_icons:
         _register(outputs, f"icons/named/{name}.svg", _named_icon(name))
 
-    weakness = _svg(20, 20)
-    _add(weakness, "path", d="M3 4.5 10 11l7-6.5M3 9.5 10 16l7-6.5", fill="none", stroke="#946535", stroke_width=2.6, stroke_linecap="round", stroke_linejoin="round")
+    # `weakness-chevron` places this at a fixed `width: 6.2pt`, so the ink must
+    # reach every edge of the viewBox or it renders smaller than the reference.
+    # The reference raster is a tight 299x327 crop -- taller than wide -- whereas
+    # a square canvas with the art inset drew it 17% narrower and 36% shorter.
+    # Stroke weight is set by ink coverage, which is 49.8% of the reference crop.
+    # Round caps reach half the stroke past each end point, so every point is
+    # inset by that much and the ink lands exactly on the viewBox edges.
+    chevron_w, chevron_h = 20, 21.87
+    chevron_stroke = 4.45
+    inset = chevron_stroke / 2
+    # The upper chevron closes at 46% of the height and the lower one starts at
+    # 50%, the small gap the reference leaves between the two marks.
+    upper = chevron_h * 0.459 - inset
+    lower = chevron_h * 0.495 + inset
+    weakness = _svg(chevron_w, chevron_h)
+    _add(
+        weakness,
+        "path",
+        d=(
+            f"M{inset:g} {inset:g}L{chevron_w / 2:g} {upper:g}L{chevron_w - inset:g} {inset:g}"
+            f"M{inset:g} {lower:g}L{chevron_w / 2:g} {chevron_h - inset:g}L{chevron_w - inset:g} {lower:g}"
+        ),
+        fill="none",
+        stroke="#946535",
+        stroke_width=chevron_stroke,
+        stroke_linecap="round",
+        stroke_linejoin="round",
+    )
     _register(outputs, "icons/weakness-chevron.svg", weakness)
 
     limit_badge = _named_icon("limit-shield")
-    _add(limit_badge, "path", d="M15.5 15H7l7-9v13M10 15h7", fill="none", stroke="#f4e5cc", stroke_width=1.8, stroke_linecap="round", stroke_linejoin="round")
+    # The reference badge has its numeral typeset then flattened into the raster. A
+    # portable SVG cannot depend on a font being present, so the "4" is a path built
+    # to the reference numeral's measured stem, diagonal, crossbar and counter.
+    _add(
+        limit_badge,
+        "path",
+        d="M9.6 5.88H11.9V13h1.51v1.3H11.9v2.45H9.27V14.3H4.39V13ZM9.27 8.7V13H6.5Z",
+        fill="#e3d2c1",
+        fill_rule="evenodd",
+    )
     _register(outputs, "icons/limit-badge.svg", limit_badge)
 
-    might_colors = {
-        "origin": "#4d8061",
-        "adventure": "#7d3c3d",
-        "greatness": "#5c5c92",
-    }
-    for kind, color in might_colors.items():
-        light_root = _svg(24, 24)
-        color_root = _svg(24, 24)
+    for kind, color in MIGHT_COLORS.items():
+        light_root = _svg(*ICON_BOXES[kind])
+        color_root = _svg(*ICON_BOXES[kind])
         _draw_might(light_root, kind, "#f4ead8")
         _draw_might(color_root, kind, color)
         _register(outputs, f"icons/might-light/{kind}.svg", light_root)
@@ -340,22 +654,41 @@ def _build_icons(outputs: dict[str, str]) -> None:
 
 
 def _add_paper_pattern(root: ET.Element, pattern_id: str = "paper") -> None:
-    pattern = _add(_defs(root), "pattern", id=pattern_id, width=36, height=36, patternUnits="userSpaceOnUse")
-    _add(pattern, "circle", cx=7, cy=9, r=0.8, fill="#806b59", opacity=0.12)
-    _add(pattern, "circle", cx=29, cy=25, r=0.6, fill="#806b59", opacity=0.1)
-    _add(pattern, "path", d="M2 30C12 27 22 33 34 29", fill="none", stroke="#806b59", stroke_width=0.5, opacity=0.08)
+    """Soft aged wash for card panels, used as `fill="url(#paper)"`.
+
+    A radial gradient in the default objectBoundingBox units maps itself onto
+    whichever shape references it, so each panel gets one off-centre wash that
+    darkens toward its edges. The previous 36-unit tile of two dots and a wavy
+    line repeated across every panel and read as a regular grid of specks.
+    """
+    gradient = _add(_defs(root), "radialGradient", id=pattern_id, cx="41%", cy="34%", r="78%")
+    for offset, opacity in ((0, 0.0), (52, 0.012), (100, 0.085)):
+        _add(gradient, "stop", offset=f"{offset}%", stop_color="#806b59", stop_opacity=opacity)
 
 
-def _card_frame(width: int, height: int, accent: str, header: bool, neutral: bool = False) -> ET.Element:
+# Card frames are stretched to each card's measured height, so the header band is
+# sized in viewBox units that land on `theme-kit`'s 20pt header block at the
+# reference card height. A taller band overruns the power tag beneath it.
+CARD_BORDER = 5
+CARD_HEADER = 21
+# The source card panel is a paler, cooler parchment than the page it sits on,
+# which is what makes the card read as a separate object.
+CARD_PANEL = "#eae7df"
+
+
+def _card_frame(width: int, height: int, accent: str, header: bool) -> ET.Element:
+    """Square-cornered card: accent border, parchment panel, optional header band."""
     root = _svg(width, height)
     _add_paper_pattern(root)
-    _add(root, "rect", x=3, y=3, width=width - 6, height=height - 6, rx=7, fill="#eee4d5", stroke=accent, stroke_width=3)
-    _add(root, "rect", x=9, y=9, width=width - 18, height=height - 18, rx=4, fill="url(#paper)", stroke="#ad9981", stroke_width=1)
+    inner_width = width - 2 * CARD_BORDER
+    inner_height = height - 2 * CARD_BORDER
+    _add(root, "rect", width=width, height=height, fill=accent)
+    _add(root, "rect", x=CARD_BORDER, y=CARD_BORDER, width=inner_width, height=inner_height, fill=CARD_PANEL)
+    _add(root, "rect", x=CARD_BORDER, y=CARD_BORDER, width=inner_width, height=inner_height, fill="url(#paper)")
     if header:
-        _add(root, "path", d=f"M5 5H{width-5:g}V34C{width*0.72:g} 29 {width*0.35:g} 38 5 32z", fill=accent, opacity=0.95)
-    elif not neutral:
-        _add(root, "path", d=f"M15 17H{width-15:g}", stroke=accent, stroke_width=2, stroke_linecap="round")
-    _add(root, "path", d=f"M15 {height-17:g}H{width-15:g}", stroke=accent, stroke_width=1.4, stroke_linecap="round", opacity=0.7)
+        # Full-bleed over the border: sharing an edge with the panel rect would
+        # blend the boundary pixel twice and leave a pale hairline down each side.
+        _add(root, "rect", width=width, height=CARD_HEADER, fill=accent)
     return root
 
 
@@ -389,7 +722,7 @@ def _build_frames(outputs: dict[str, str]) -> None:
     for kind, color in frame_colors.items():
         _register(outputs, f"frames/theme-{kind}.svg", _card_frame(180, 250, color, True))
         _register(outputs, f"frames/story-{kind}.svg", _card_frame(180, 130, color, False))
-    _register(outputs, "frames/story-neutral.svg", _card_frame(180, 112, "#81766c", False, True))
+    _register(outputs, "frames/story-neutral.svg", _card_frame(180, 112, "#81766c", False))
 
     challenge = _svg(520, 260)
     _add(challenge, "path", d="M10 28V250H510V28M10 72V10h62M448 10h62v62", fill="none", stroke="#8a784b", stroke_width=3, stroke_linecap="round", stroke_linejoin="round")
@@ -406,15 +739,121 @@ def _build_frames(outputs: dict[str, str]) -> None:
     _register(outputs, "frames/vignette-card.svg", _paper_card(270, 207, True))
     _register(outputs, "frames/vignette-panel.svg", _paper_card(540, 216, True))
     _register(outputs, "frames/trope-card.svg", _paper_card(190, 280, False))
-
-    cover = _svg(600, 740)
-    _add(cover, "rect", x=18, y=18, width=564, height=704, rx=24, fill="none", stroke="#b99a58", stroke_width=5)
-    _add(cover, "rect", x=31, y=31, width=538, height=678, rx=18, fill="none", stroke="#d2bd83", stroke_width=1.8)
-    _add(cover, "path", d="M18 120 74 64h70M582 120 526 64h-70M18 620l56 56h70M582 620l-56 56h-70", fill="none", stroke="#b99a58", stroke_width=4, stroke_linecap="round", stroke_linejoin="round")
-    _add(cover, "circle", cx=300, cy=31, r=9, fill="none", stroke="#d2bd83", stroke_width=2)
-    _add(cover, "circle", cx=300, cy=709, r=9, fill="none", stroke="#d2bd83", stroke_width=2)
-    _register(outputs, "frames/cover.svg", cover)
+    # No portable cover frame. The official one is an ornate hand-drawn vine border,
+    # and a geometric gold rectangle reads as an unrelated box laid over the cover
+    # rather than a substitute for it. `frames.cover` is `none`, so `cover-page`
+    # simply shows the background and the art slot.
     _register(outputs, "frames/thaumaturgy-card.svg", _card_frame(234, 485, "#7d4f3e", False))
+
+
+def _action_banner(height: int, color: str, label: str, glyph: str | None = None) -> ET.Element:
+    """Labelled ribbon for a grimoire section, with an optional glyph at the left.
+
+    `_section-banner` places these at a fixed WIDTH, so the canvas aspect decides
+    how tall they render. The reference canvases are 2134x252 (power) and 2128x308
+    (success, consequence) -- the taller box makes room for the glyph, which
+    overhangs the ribbon above and below. Ribbon geometry follows the reference:
+    body spanning 2.4%-97.5% of the width, with a pointed end at each side. The
+    left point is never visible in the reference because the badge covers it.
+    """
+    width = 610
+    root = _svg(width, height)
+    ribbon = 48
+    top = (height - ribbon) / 2
+    bottom = top + ribbon
+    middle = height / 2
+    left = width * 0.024
+    right = width * 0.975
+    notch = 22
+    _add(
+        root,
+        "polygon",
+        points=(
+            f"{left:g},{middle:g} {left + notch:g},{top:g} {right - notch:g},{top:g}"
+            f" {right:g},{middle:g} {right - notch:g},{bottom:g} {left + notch:g},{bottom:g}"
+        ),
+        fill=color,
+        stroke="#5f5046",
+        stroke_width=1.4,
+        stroke_linejoin="round",
+    )
+    _add(
+        root,
+        "path",
+        d=f"M{left + notch + 6:g} {top + 5:g}H{right - notch - 6:g}",
+        stroke="#ffffff",
+        stroke_width=1.2,
+        opacity=0.28,
+    )
+    text = _add(
+        root,
+        "text",
+        x=width / 2,
+        y=middle + ribbon * 0.25,
+        text_anchor="middle",
+        font_family="serif",
+        font_size=ribbon * 0.72,
+        font_weight=700,
+        letter_spacing=4,
+        fill="#f7efe3",
+    )
+    text.text = label
+    if glyph is not None:
+        # Reference badge (2128x308 canvas): a square diamond of half-extent 119
+        # centred at (119, 152), i.e. spanning 11%-88% of the canvas height with its
+        # left vertex sitting exactly on the canvas edge. Keep those proportions and
+        # inset by half the stroke so the vertex is not clipped by the viewBox. At
+        # this size the badge covers the ribbon's whole pointed left end, which is
+        # why the reference never shows it.
+        stroke = 1.2
+        scale = height * 0.773 / 24
+        group = _add(
+            root,
+            "g",
+            transform=f"translate({stroke / 2 * scale:g} {middle - 12 * scale:g}) scale({scale:g})",
+        )
+        _add(group, "path", d=_rounded_diamond(12, 1.2), fill="#fbf6ec", stroke="#5f5046", stroke_width=stroke)
+        if glyph == "success":
+            _add(group, "path", d=_SPARKLE, fill=ICON_STAR)
+        else:
+            _add(group, "path", d=_SKULL, fill=ICON_SKULL, fill_rule="evenodd")
+    return root
+
+
+def _oracle_header(width: int, height: int) -> ET.Element:
+    """Plain tan bar carrying the oracle table's column titles.
+
+    The reference bar is a RECTANGLE, not a ribbon: across its 4498x288 canvas the
+    side edges wander by only 9px, which is invisible, so pointed ends read wrong.
+    Ink spans x 0.3%-99.6% and y 9%-92.4%, and the canvas keeps the reference aspect
+    (15.62) so `oracle` derives the same header height. The remaining top and bottom
+    padding is what its -3pt stack spacing expects. The vertical gradient reproduces
+    the reference's darker top and bottom edges either side of a #d6c1ac body.
+    """
+    root = _svg(width, height)
+    _gradient(
+        root,
+        "oracle",
+        ("0%", "0%", "0%", "100%"),
+        (
+            ("0%", "#b69a85", 1.0),
+            ("8%", "#c7b09b", 1.0),
+            ("18%", "#d5c0aa", 1.0),
+            ("85%", "#d9c5b0", 1.0),
+            ("96%", "#bda58f", 1.0),
+            ("100%", "#ad9580", 1.0),
+        ),
+    )
+    _add(
+        root,
+        "rect",
+        x=width * 0.003,
+        y=height * 0.09,
+        width=width * 0.993,
+        height=height * 0.834,
+        fill="url(#oracle)",
+    )
+    return root
 
 
 def _ribbon(width: int, height: int, color: str, label: str | None = None) -> ET.Element:
@@ -428,29 +867,65 @@ def _ribbon(width: int, height: int, color: str, label: str | None = None) -> ET
     return root
 
 
-def _flourish(width: int, height: int, color: str, location: bool = False) -> ET.Element:
+def _themebook_flourish(color: str) -> ET.Element:
+    """Tapered rule under the themebook title, hooking up at the left.
+
+    The 859x258 box matches the reference composite because `themebook` places
+    this at a fixed WIDTH -- a different aspect changes the rendered height, and
+    the flourish lands across the eyebrow instead of under the title. The rule is
+    centred at 86% of the height, where the reference puts it, and the hook rises
+    on the left where the might badge sits.
+
+    This is a deliberate simplification, not a trace. The reference is a scanned
+    brush stroke -- variable width, ink texture, a looping scroll and a hand-drawn
+    arrow tip. Constant-width curves cannot carry that, and earlier attempts to
+    follow its outline read as clip-art. A single tapered mark keeps the gesture
+    and matches the flat, drawn-not-traced language of the rest of the portable set.
+    """
+    root = _svg(859, 258)
+    # Hook and rule are ONE outline, not overlapping strokes. Butting separate
+    # marks together leaves mismatched caps at the join, which reads as a mistake
+    # rather than a stroke; as a single filled path the junction cannot misalign.
+    # The mark starts thin at the top of the hook, thickens as it turns, and tapers
+    # again along the rule.
+    _add(
+        root,
+        "path",
+        d=(
+            "M58 48"
+            "C46 76 42 112 46 142 52 172 72 196 104 210"
+            "C118 215 133 217 150 216"
+            "C340 217 600 218 846 219.5"
+            "L846 223.5"
+            "C600 222 340 225 150 228"
+            "C132 228 113 223 97 214"
+            "C73 201 58 178 53 148"
+            "C50 120 54 82 58 48"
+            "Z"
+        ),
+        fill=color,
+    )
+    return root
+
+
+def _location_flourish(width: int, height: int, color: str) -> ET.Element:
     root = _svg(width, height)
     center = height / 2
-    if location:
-        path_data = f"M2 {center:g}C{width*.2:g} 2 {width*.3:g} {height-2:g} {width*.47:g} {center:g}C{width*.58:g} 3 {width*.72:g} {height-3:g} {width-2:g} {center:g}"
-        _add(root, "path", d=path_data, fill="none", stroke=color, stroke_width=2.4, stroke_linecap="round")
-        _add(root, "polygon", points=f"{width/2:g},4 {width/2+8:g},{center:g} {width/2:g},{height-4:g} {width/2-8:g},{center:g}", fill="none", stroke=color, stroke_width=1.6)
-    else:
-        _add(root, "path", d=f"M2 {height*.72:g}C{width*.2:g} {height*.25:g} {width*.32:g} {height*.85:g} {width*.5:g} {height*.52:g}C{width*.67:g} {height*.2:g} {width*.78:g} {height*.68:g} {width-2:g} {height*.34:g}", fill="none", stroke=color, stroke_width=3, stroke_linecap="round")
-        _add(root, "path", d=f"M18 {height*.84:g}C{width*.2:g} {height*.5:g} {width*.32:g} {height*.92:g} {width*.47:g} {height*.65:g}", fill="none", stroke=color, stroke_width=1.2, opacity=0.6)
-        _add(root, "circle", cx=width * 0.5, cy=height * 0.52, r=4, fill=color)
+    path_data = f"M2 {center:g}C{width*.2:g} 2 {width*.3:g} {height-2:g} {width*.47:g} {center:g}C{width*.58:g} 3 {width*.72:g} {height-3:g} {width-2:g} {center:g}"
+    _add(root, "path", d=path_data, fill="none", stroke=color, stroke_width=2.4, stroke_linecap="round")
+    _add(root, "polygon", points=f"{width/2:g},4 {width/2+8:g},{center:g} {width/2:g},{height-4:g} {width/2-8:g},{center:g}", fill="none", stroke=color, stroke_width=1.6)
     return root
 
 
 def _build_banners_flourishes_and_diagram(outputs: dict[str, str]) -> None:
     banner_specs = (
-        ("power", "#967e6f", "POWER"),
-        ("success", "#b98b49", "SUCCESS"),
-        ("consequence", "#665c7a", "CONSEQUENCE"),
+        ("power", 72, "#967e6f", "POWER", None),
+        ("success", 88, "#cc9a54", "SUCCESS", "success"),
+        ("consequence", 88, "#665c7a", "CONSEQUENCES", "consequence"),
     )
-    for name, color, label in banner_specs:
-        _register(outputs, f"banners/action-{name}.svg", _ribbon(210, 40, color, label))
-    _register(outputs, "banners/oracle-header.svg", _ribbon(600, 42, "#b99c75"))
+    for name, height, color, label, glyph in banner_specs:
+        _register(outputs, f"banners/action-{name}.svg", _action_banner(height, color, label, glyph))
+    _register(outputs, "banners/oracle-header.svg", _oracle_header(625, 40))
     _register(outputs, "banners/thaumaturgy.svg", _ribbon(250, 34, "#7d3c3d"))
 
     theme_colors = {
@@ -460,9 +935,9 @@ def _build_banners_flourishes_and_diagram(outputs: dict[str, str]) -> None:
         "mustard": "#8b7544",
     }
     for name, color in theme_colors.items():
-        _register(outputs, f"flourishes/themebook-{name}.svg", _flourish(430, 80, color))
-    _register(outputs, "flourishes/location-dark.svg", _flourish(340, 42, "#4d4038", True))
-    _register(outputs, "flourishes/location-light.svg", _flourish(340, 42, "#f2eadc", True))
+        _register(outputs, f"flourishes/themebook-{name}.svg", _themebook_flourish(color))
+    _register(outputs, "flourishes/location-dark.svg", _location_flourish(340, 42, "#4d4038"))
+    _register(outputs, "flourishes/location-light.svg", _location_flourish(340, 42, "#f2eadc"))
 
     diagram = _svg(260, 220)
     points = ((24, 178), (58, 112), (96, 145), (124, 58), (164, 91), (207, 42), (231, 128), (187, 184), (112, 196))
@@ -473,6 +948,31 @@ def _build_banners_flourishes_and_diagram(outputs: dict[str, str]) -> None:
     _register(outputs, "diagrams/constellation.svg", diagram)
 
 
+def _smoothstep(position: float) -> float:
+    return position * position * (3 - 2 * position)
+
+
+def _fade_stops(start: int, middle: int, end: int, reverse: bool) -> tuple[tuple[str, str, float], ...]:
+    """Grey stops easing across the band with no slope break at either knee.
+
+    A three-stop ramp meets the flat regions at a sharp change of slope, and the
+    eye reads each of those kinks as a band running across the transition. Sampling
+    a smoothstep flattens the curve into both ends, so the fade starts and finishes
+    invisibly. `middle` stays the exact 50% point, which is not always the midpoint.
+    """
+    samples = (0, 0.125, 0.25, 0.375, 0.5, 0.625, 0.75, 0.875, 1)
+    stops: list[tuple[str, str, float]] = []
+    for sample in samples:
+        if sample <= 0.5:
+            position = start + (middle - start) * sample / 0.5
+        else:
+            position = middle + (end - middle) * (sample - 0.5) / 0.5
+        value = _smoothstep(sample) if reverse else 1 - _smoothstep(sample)
+        level = round(255 * value)
+        stops.append((f"{position:g}%", f"#{level:02x}{level:02x}{level:02x}", 1.0))
+    return ((("0%",) + stops[0][1:]),) + tuple(stops) + ((("100%",) + stops[-1][1:]),)
+
+
 def _transition_mask(
     width: float,
     height: float,
@@ -480,45 +980,118 @@ def _transition_mask(
     start: int,
     middle: int,
     end: int,
+    seed: int,
 ) -> ET.Element:
     root = _svg(width, height)
-    if direction == "right":
-        coordinates = ("0%", "0%", "100%", "0%")
-        colors = ("#ffffff", "#ffffff", "#777777", "#000000", "#000000")
-    elif direction == "left":
-        coordinates = ("0%", "0%", "100%", "0%")
-        colors = ("#000000", "#000000", "#777777", "#ffffff", "#ffffff")
-    else:
-        coordinates = ("0%", "0%", "0%", "100%")
-        colors = ("#ffffff", "#ffffff", "#777777", "#000000", "#000000")
-    stops = (
-        ("0%", colors[0], 1.0),
-        (f"{start}%", colors[1], 1.0),
-        (f"{middle}%", colors[2], 1.0),
-        (f"{end}%", colors[3], 1.0),
-        ("100%", colors[4], 1.0),
-    )
-    _gradient(root, "fade", coordinates, stops)
+    horizontal = direction in ("right", "left")
+    coordinates = ("0%", "0%", "100%", "0%") if horizontal else ("0%", "0%", "0%", "100%")
+    _gradient(root, "fade", coordinates, _fade_stops(start, middle, end, direction == "left"))
     _add(root, "rect", width=width, height=height, fill="url(#fade)")
+    _transition_edge(root, width, height, direction, start, end, seed)
     return root
 
 
+def _transition_edge(
+    root: ET.Element,
+    width: float,
+    height: float,
+    direction: str,
+    start: int,
+    end: int,
+    seed: int,
+) -> None:
+    """Break up the fade with soft light/dark lobes so its edge is not a ruled line.
+
+    A plain gradient dissolves cleanly but reads as an airbrushed band. Pale lobes
+    on the opaque side let the art reach further, dark lobes on the clear side let
+    the paper bite back. Position, size and elongation vary and each mask gets its
+    own seed, so no two transitions share a pattern. The generator is a fixed LCG,
+    so every run produces byte-identical SVGs.
+
+    The lobes stay soft on purpose. Sharpening their rim, tilting them, or swapping
+    them for a ragged path all make the boundary read as a shape laid over the art
+    -- blobs, beads or a vector cutout -- rather than art dissolving into paper.
+    """
+    horizontal = direction in ("right", "left")
+    inverted = direction == "left"
+    along_len = width if horizontal else height
+    cross_len = height if horizontal else width
+    band_start = along_len * start / 100
+    band = max(along_len * (end - start) / 100, 1.0)
+    defs = _defs(root)
+    count = 14
+    state = (seed * 2654435761 + 1013904223) % 2147483648
+
+    def draw() -> float:
+        nonlocal state
+        state = (state * 1103515245 + 12345) % 2147483648
+        return state / 2147483648
+
+    for index in range(count):
+        # Alternating keeps light and dark balanced; on a reversed fade the opaque
+        # side is the far end, so the roles swap to keep the clear side clean.
+        light = (index % 2 == 0) != inverted
+        near_side = index % 2 == 0
+        cross_frac = (index + 0.15 + 0.7 * draw()) / count
+        along_frac = (0.14 + 0.38 * draw()) if near_side else (0.48 + 0.40 * draw())
+        size = 0.38 + 0.52 * draw()
+        stretch = 1.6 + 1.4 * draw()
+
+        gradient_id = f"lobe{index}"
+        colour = "#ffffff" if light else "#000000"
+        gradient = _add(defs, "radialGradient", id=gradient_id)
+        # Eased falloff: a straight ramp to zero leaves a slope break at the lobe's
+        # rim, which shows as a faint ring across the transition.
+        for sample in (0, 0.25, 0.5, 0.75, 1):
+            _add(
+                gradient,
+                "stop",
+                offset=f"{sample * 100:g}%",
+                stop_color=colour,
+                stop_opacity=round(1 - _smoothstep(sample), 4),
+            )
+        along = band_start + band * along_frac
+        cross = cross_len * cross_frac
+        radius = band * size
+        centre = (along, cross) if horizontal else (cross, along)
+        radii = (radius, radius * stretch) if horizontal else (radius * stretch, radius)
+        _add(
+            root,
+            "ellipse",
+            cx=centre[0],
+            cy=centre[1],
+            rx=radii[0],
+            ry=radii[1],
+            fill=f"url(#{gradient_id})",
+        )
+
+
 def _build_transitions(outputs: dict[str, str]) -> None:
+    # Percentages are positions along the fade axis of the MASK canvas, which is
+    # larger than the art box. The fade must reach full transparency BEFORE the art
+    # box ends -- if the mask is still partly opaque there, the art is cut off
+    # mid-fade and shows a hard line. Art-box edges as a share of each canvas:
+    # opener 75.6%, trope 88.0%, side_* 65-70%, journey 98.8%, ritual 79.2%,
+    # location 70.7%, incorporating_left starts at 29.4%, incorporating_top 72.9%.
     specs = (
-        ("opener-thaumaturge-mask.svg", 612, 660, "bottom", 66, 78, 96),
-        ("trope-mask.svg", 471.93, 792, "right", 73, 86, 99),
-        ("side-standard-mask.svg", 374.45, 792, "right", 58, 75, 99),
-        ("side-shifted-mask.svg", 387.45, 792, "right", 55, 74, 99),
-        ("side-left-mask.svg", 374.45, 792, "right", 57, 76, 99),
-        ("side-dark-mask.svg", 382.82, 792, "right", 54, 73, 99),
-        ("journey-mask.svg", 612, 535, "bottom", 68, 84, 100),
-        ("opener-ritual-mask.svg", 612, 660, "bottom", 68, 81, 97),
-        ("location-mask.svg", 612, 560, "bottom", 58, 72, 96),
-        ("incorporating-left-mask.svg", 473.39, 792, "left", 18, 34, 52),
-        ("incorporating-top-mask.svg", 612, 545, "bottom", 66, 81, 98),
+        ("opener-thaumaturge-mask.svg", 612, 660, "bottom", 62, 68, 71, 17),
+        ("trope-mask.svg", 471.93, 792, "right", 4, 33, 88, 23),
+        ("side-standard-mask.svg", 374.45, 792, "right", 46, 52, 57, 31),
+        ("side-shifted-mask.svg", 387.45, 792, "right", 48, 53, 58, 47),
+        ("side-left-mask.svg", 374.45, 792, "right", 46, 52, 57, 59),
+        ("side-dark-mask.svg", 382.82, 792, "right", 48, 53, 58, 71),
+        ("journey-mask.svg", 612, 535, "bottom", 70, 83, 97, 83),
+        ("opener-ritual-mask.svg", 612, 660, "bottom", 62, 68, 71, 97),
+        ("location-mask.svg", 612, 560, "bottom", 66, 69, 71, 109),
+        ("incorporating-left-mask.svg", 473.39, 792, "left", 34, 38, 42, 127),
+        ("incorporating-top-mask.svg", 612, 545, "bottom", 62, 66, 70, 139),
     )
-    for filename, width, height, direction, start, middle, end in specs:
-        _register(outputs, f"transitions/{filename}", _transition_mask(width, height, direction, start, middle, end))
+    for filename, width, height, direction, start, middle, end, seed in specs:
+        _register(
+            outputs,
+            f"transitions/{filename}",
+            _transition_mask(width, height, direction, start, middle, end, seed),
+        )
 
     band = _svg(612, 234.82)
     _gradient(
@@ -556,8 +1129,8 @@ def build_catalog() -> dict[str, str]:
     _build_banners_flourishes_and_diagram(outputs)
     _build_transitions(outputs)
     _build_backgrounds(outputs)
-    if len(outputs) != 91:
-        raise RuntimeError(f"portable catalog must contain 91 SVGs, found {len(outputs)}")
+    if len(outputs) != 90:
+        raise RuntimeError(f"portable catalog must contain 90 SVGs, found {len(outputs)}")
     return outputs
 
 

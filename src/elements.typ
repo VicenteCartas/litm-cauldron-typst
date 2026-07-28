@@ -10,13 +10,20 @@
 
 // --- Tags (the highlighter "marker swipe" behind a tag word) ----------------
 // In the books, tags are italic words with a thick translucent colored marker.
-// The marker top sits at cap-height (ascenders poke out) and dips just below
-// the baseline, with square corners, matching the reference's swipe.
+// The source draws it as an InDesign UNDERLINE of ABSOLUTE weight, measured at
+// 9pt centred 3pt above the baseline on every tag of every size (verified at 11,
+// 11.5, 18 and 19pt). So the band is a fixed +7.5pt..-1.5pt around the baseline,
+// with square corners and no extent. A `top-edge: "cap-height"` band instead
+// scales with the font: it happens to be exact at 11.5pt but sits 0.33pt short at
+// 11pt and runs far too tall on display-sized tags.
+#let tag-band-top = 7.5pt
+#let tag-band-bottom = -1.5pt
+
 #let tag(body, fill: tag-yellow) = {
   highlight(
     fill: fill,
-    top-edge: "cap-height",
-    bottom-edge: -1.5pt,
+    top-edge: tag-band-top,
+    bottom-edge: tag-band-bottom,
     extent: 0pt,
     radius: 0pt,
   )[#text(style: "italic")[#body]]
@@ -57,17 +64,24 @@
 // FIRST tag takes the chevron -- pass `chevron: false` for the rest.
 #let weakness-tag(body, chevron: true) = {
   let lead = if chevron {
-    // Height 0.652em + 1.5pt == the tag band (measured cap-height 0.652em, bottom
-    // -1.5pt), so the box top lines up with the highlight top. `outset` extends
-    // the orange fill a hair to the right so it overlaps the highlight's left
+    // The badge repeats the tag band exactly: same absolute height, same 1.5pt
+    // drop below the baseline, so the two fills read as one stripe. `outset`
+    // extends the orange a hair to the right so it overlaps the highlight's left
     // edge -- otherwise the two abutting fills render a thin seam line.
+    //
+    // The chevron is `place`d rather than laid out in flow. Typst gives a box the
+    // baseline of its INLINE content instead of its own bottom edge, so an
+    // in-flow chevron handed the badge the glyph's baseline and dropped the whole
+    // band ~2pt below the tag it is supposed to abut. Out of flow the box keeps
+    // its bottom-edge baseline and the shift lands it exactly on the highlight,
+    // which is why the width has to be stated explicitly too.
     box(
       fill: tag-orange,
-      height: 0.652em + 1.5pt,
-      baseline: 1.5pt,
+      height: tag-band-top - tag-band-bottom,
+      width: 6.2pt + 2.3pt,
+      baseline: -tag-band-bottom,
       outset: (right: 0.5pt),
-      inset: (left: 1.2pt, right: 1.1pt),
-      align(horizon, weakness-chevron()),
+      place(center + horizon, weakness-chevron()),
     )
   }
   tag(fill: tag-orange)[#lead#body]
@@ -107,12 +121,12 @@
   let sw = measure(shield).width
   let styled = if italic { text(style: "italic")[#body] } else { body }
   highlight(
-    fill: tag-red, top-edge: "cap-height", bottom-edge: -1.5pt, extent: 0pt, radius: 0pt,
+    fill: tag-red, top-edge: tag-band-top, bottom-edge: tag-band-bottom, extent: 0pt, radius: 0pt,
   )[#styled]
   box(
     fill: tag-red,
-    height: 0.652em + 1.5pt,
-    baseline: 1.5pt,
+    height: tag-band-top - tag-band-bottom,
+    baseline: -tag-band-bottom,
     outset: (left: 0.5pt),
     width: sw - 0.5pt,
     place(left + horizon, dx: 1.47pt, dy: -0.74pt, shield),

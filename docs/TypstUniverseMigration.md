@@ -168,42 +168,45 @@ decorations, exact torn-paper contours, or masks traced from the source.
 
 ### 13. Choose the package name
 
-- [ ] Select a short name that follows Universe's unique-prefix naming rule for
+- [x] Select a short name that follows Universe's unique-prefix naming rule for
   unofficial entity templates.
-- [ ] Check existing packages and open submissions immediately before use.
-- [ ] Update the manifest, starter import, README examples, thumbnail metadata,
+- [x] Check existing packages and open submissions immediately before use.
+- [x] Update the manifest, starter import, README examples, thumbnail metadata,
   and tests together.
 
-`mistbound-litm` is a working example, not a reserved final choice.
+The selected name is `soulguard-litm`: `soulguard` identifies the reusable Soul
+Guardian Games package family, while `litm` is the descriptive entity suffix.
+The published package index and open submissions had no `soulguard` or
+`soulguard-litm` collision when checked on 2026-07-20.
 
 ### 14. Set package and template licensing
 
-- [ ] Keep the shared library and original SVGs under MIT unless requirements
+- [x] Keep the shared library and original SVGs under MIT unless requirements
   change.
-- [ ] License copied starter files under MIT-0 or 0BSD so generated documents
+- [x] License copied starter files under MIT-0 or 0BSD so generated documents
   do not carry an attribution obligation.
-- [ ] Use an accurate SPDX expression in the Universe manifest.
-- [ ] Explain the file-level license split in the package README.
+- [x] Use an accurate SPDX expression in the Universe manifest.
+- [x] Explain the file-level license split in the package README.
 
 ### 15. Create the thumbnail
 
-- [ ] Render exactly what a freshly initialized portable template produces.
-- [ ] Use PNG or lossless WebP with a long edge of at least 1080 px.
-- [ ] Keep it below 3 MiB.
-- [ ] Do not reference the thumbnail from runtime package files.
+- [x] Render exactly what a freshly initialized portable template produces.
+- [x] Use PNG or lossless WebP with a long edge of at least 1080 px.
+- [x] Keep it below 3 MiB.
+- [x] Do not reference the thumbnail from runtime package files.
 
 ### 16. Build the test matrix
 
-- [ ] Clone starter compiles to one page.
-- [ ] Full showcase compiles to 41 pages.
-- [ ] Package import succeeds without fonts or project assets.
-- [ ] `typst init` succeeds in an empty directory.
-- [ ] Initialized template compiles without system fonts.
-- [ ] Portable smoke document exercises all asset-backed public components.
-- [ ] Full-provider smoke document exercises the same API.
-- [ ] `transition-art` accepts project paths across the package boundary.
-- [ ] Universe bundle contains no fonts or restricted assets.
-- [ ] Package README examples use the exact release version and compile.
+- [x] Clone starter compiles to one page.
+- [x] Full showcase compiles to 41 pages.
+- [x] Package import succeeds without fonts or project assets.
+- [x] `typst init` succeeds in an empty directory.
+- [x] Initialized template compiles without system fonts.
+- [x] Portable smoke document exercises all asset-backed public components.
+- [x] Full-provider smoke document exercises the same API.
+- [x] `transition-art` accepts project paths across the package boundary.
+- [x] Universe bundle contains no fonts or restricted assets.
+- [x] Package README examples use the exact release version and compile.
 
 ### 17. Submit and release
 
@@ -226,4 +229,4 @@ Complete a small end-to-end slice before drawing the full portable asset set:
 5. Prove assetless package compilation and the unchanged 41-page showcase.
 
 The milestone is complete. The four initial roles compile through a copied
-package, and Step 7 expands the same provider boundary to 91 original SVGs.
+package, and Step 7 expands the same provider boundary to 90 original SVGs.

@@ -1,8 +1,8 @@
-# Mistbound LitM
+# Soulguard LitM
 
 Create unofficial *Legend in the Mist* and *Cauldron of Mist* supplements with
 portable page styles, tags, theme cards, challenges, sidebars, narration boxes,
-and art transitions.
+and art transitions. This template is published by Soul Guardian Games.
 
 This distribution uses original portable SVG substitutes and fonts embedded in
 Typst. It contains no official logos, illustrations, paper textures, game text,
@@ -11,7 +11,7 @@ or font files.
 ## Start a document
 
 ```sh
-typst init @preview/mistbound-litm:0.1.0 my-adventure
+typst init @preview/soulguard-litm:0.1.0 my-adventure
 cd my-adventure
 typst compile main.typ
 ```
@@ -19,7 +19,7 @@ typst compile main.typ
 The initialized `main.typ` imports the exact package version:
 
 ```typ
-#import "@preview/mistbound-litm:0.1.0": *
+#import "@preview/soulguard-litm:0.1.0": *
 
 #show: litm-book.with(
   title: "My Adventure",
@@ -57,6 +57,18 @@ workflow with locally generated licensed assets and preferred fonts, see the
 
 ## License and status
 
-See `LICENSE` for the current source license. This is an unofficial community
-tool and is not affiliated with or endorsed by Son of Oak Game Studio.
-*Legend in the Mist* and related marks belong to their respective owners.
+This package uses a file-level license split:
+
+- `lib.typ`, `src/`, `assets/portable/`, package metadata, and documentation are
+  licensed under MIT; see `LICENSE`.
+- `template/main.typ`, which `typst init` copies into new projects, is licensed
+  under MIT-0; see `LICENSE-MIT-0.txt`. MIT-0 does not require attribution or
+  inclusion of the license text in documents based on the starter.
+
+The manifest declares the combined SPDX expression `MIT AND MIT-0` because the
+licenses apply to different files rather than offering a choice for the same
+files.
+
+This is an unofficial community tool and is not affiliated with or endorsed by
+Son of Oak Game Studio. *Legend in the Mist* and related marks belong to their
+respective owners.

@@ -1,5 +1,6 @@
+// SPDX-License-Identifier: MIT-0
 // Portable starter for the unofficial Legend in the Mist community template.
-#import "@preview/mistbound-litm:0.1.0": *
+#import "@preview/soulguard-litm:0.1.0": *
 
 #show: litm-book.with(
   title: "My Adventure",

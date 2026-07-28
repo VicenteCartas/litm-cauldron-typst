@@ -55,6 +55,7 @@ implementation by responsibility; they are not separate public entrypoints.
 | [`examples/litm-templates.typ`](examples/litm-templates.typ) | Full implementation/reference showcase used to exercise and validate the API. |
 | [`universe/`](universe) | Universe manifest, package README, absolute-import portable starter, and thumbnail source. |
 | [`scripts/build-universe-package.py`](scripts/build-universe-package.py) | Deterministic `dist/universe/` builder and CI-style source comparison. |
+| [`scripts/test-universe-package.py`](scripts/test-universe-package.py) | Complete clone/Universe release matrix using shared portable and full-provider smoke fixtures. |
 
 This separation is useful when maintaining the package, but source-file
 location is not part of the compatibility contract. A function may move between

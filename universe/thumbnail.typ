@@ -1,2 +1,2 @@
-// Step 15 renders this exact initialized document to thumbnail.png.
+// Render this exact initialized document to the package thumbnail.
 #include "template/main.typ"
